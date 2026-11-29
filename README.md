@@ -66,6 +66,9 @@ The project automates common IT support and system administration tasks across W
 
 ## Project Structure
 
+
+## Project Structure
+
 ```text
 it-operations-toolkit/
 ├── windows/
@@ -77,8 +80,16 @@ it-operations-toolkit/
 │   ├── service-check.sh
 │   └── network-diagnostic.sh
 ├── docs/
+│   ├── examples/
+│   │   ├── system-report.txt
+│   │   ├── system-report.json
+│   │   ├── service-report.txt
+│   │   ├── service-report.json
+│   │   ├── network-report.txt
+│   │   └── network-report.json
 │   └── screenshots/
 ├── reports/
+├── LICENSE
 ├── README.md
 └── .gitignore
 ```
