@@ -66,9 +66,6 @@ The project automates common IT support and system administration tasks across W
 
 ## Project Structure
 
-
-## Project Structure
-
 ```text
 it-operations-toolkit/
 ├── windows/
