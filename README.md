@@ -2,7 +2,7 @@
 
 # IT Operations Toolkit
 
-A cross-platform system administration and troubleshooting toolkit built with PowerShell, Bash and Python.
+A cross-platform system administration and troubleshooting toolkit built primarily with PowerShell and Bash, with Python 3 used for JSON report generation in the Linux scripts.
 
 The project automates common IT support and system administration tasks across Windows and Linux environments, collecting system information, monitoring services and performing network diagnostics.
 
@@ -56,12 +56,12 @@ The project automates common IT support and system administration tasks across W
 
 ## Technologies
 
-- PowerShell
+- PowerShell 5.1+
 - Bash
-- Python 3
+- Python 3 (JSON report generation)
 - Windows CIM
 - systemd
-- Linux networking utilities
+- Linux networking utilities (ip, ping, getent)
 - Git and GitHub
 
 ## Project Structure
@@ -135,15 +135,42 @@ Each script generates two reports:
 
 Generated reports are stored in the `reports/` directory and excluded from version control to avoid publishing machine-specific information.
 
+
 ## Validation
 
-Check Bash script syntax:
+### Bash syntax validation
+
+Run in a Linux terminal:
 
 ```bash
 bash -n linux/*.sh
 ```
 
-Check PowerShell syntax using the PowerShell parser.
+### PowerShell syntax validation
+
+Run in PowerShell from the project root directory:
+
+```powershell
+$files = Get-ChildItem .\windows\*.ps1
+
+foreach ($file in $files) {
+    $tokens = $null
+    $errors = $null
+
+    [System.Management.Automation.Language.Parser]::ParseFile(
+        $file.FullName,
+        [ref]$tokens,
+        [ref]$errors
+    ) > $null
+
+    if ($errors.Count -eq 0) {
+        Write-Output "OK: $($file.Name)"
+    }
+    else {
+        $errors
+    }
+}
+```
 
 ## Project Goals
 
