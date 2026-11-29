@@ -1,37 +1,68 @@
 
+
 # IT Operations Toolkit
 
-A cross-platform IT operations toolkit built with PowerShell and Bash to automate basic system administration and troubleshooting tasks on Windows and Linux.
+A cross-platform system administration and troubleshooting toolkit built with PowerShell, Bash and Python.
 
-## Project Overview
-
-This project provides a collection of scripts designed to assist with common IT support and system administration tasks.
-
-The toolkit collects system information, checks service status, and performs basic network diagnostics. Each script generates reports in both TXT and JSON formats.
+The project automates common IT support and system administration tasks across Windows and Linux environments, collecting system information, monitoring services and performing network diagnostics.
 
 ## Features
 
-### Windows (PowerShell)
+### Windows — PowerShell
 
-- **System Information:** Collects operating system, hardware, memory, storage and uptime information.
-- **Service Check:** Monitors selected Windows services and reports their status.
-- **Network Diagnostics:** Checks network adapters, IP configuration, gateway reachability, internet connectivity and DNS resolution.
+| Module | Description |
+|---|---|
+| System Information | Collects OS, CPU, RAM, storage and uptime information. |
+| Service Checker | Monitors Windows services and classifies their status. |
+| Network Diagnostics | Inspects network adapters, IP configuration, gateway, DNS and connectivity. |
 
-### Linux (Bash)
+### Linux — Bash
 
-- **System Information:** Collects operating system, kernel, CPU, memory, storage and uptime information.
-- **Service Check:** Monitors selected systemd services and reports their status.
-- **Network Diagnostics:** Inspects network interfaces, default gateway, DNS configuration and connectivity.
+| Module | Description |
+|---|---|
+| System Information | Collects OS, kernel, CPU, RAM, storage and uptime information. |
+| Service Checker | Checks systemd services and their startup configuration. |
+| Network Diagnostics | Inspects interfaces, gateway, DNS and network connectivity. |
+
+## Screenshots
+
+### Windows
+
+**System Information**
+
+![Windows System Information](docs/screenshots/windows-system-info.png)
+
+**Service Checker**
+
+![Windows Service Checker](docs/screenshots/windows-service-check.png)
+
+**Network Diagnostics**
+
+![Windows Network Diagnostics](docs/screenshots/windows-network-diagnostic.png)
+
+### Linux
+
+**System Information**
+
+![Linux System Information](docs/screenshots/linux-system-info.png)
+
+**Service Checker**
+
+![Linux Service Checker](docs/screenshots/linux-service-check.png)
+
+**Network Diagnostics**
+
+![Linux Network Diagnostics](docs/screenshots/linux-network-diagnostic.png)
 
 ## Technologies
 
 - PowerShell
 - Bash
 - Python 3
-- Linux command-line utilities
-- Windows Management Instrumentation (CIM)
+- Windows CIM
 - systemd
-- Git
+- Linux networking utilities
+- Git and GitHub
 
 ## Project Structure
 
@@ -56,25 +87,28 @@ it-operations-toolkit/
 
 ### Windows
 - Windows PowerShell 5.1 or later.
+- Network cmdlets available in the Windows environment.
 
 ### Linux
 - Bash
 - Python 3
 - systemd
-- Standard Linux utilities such as `ip`, `ping`, `df`, `free` and `systemctl`.
+- iproute2
+- iputils-ping
+- Standard Linux utilities
 
 ## Usage
 
 Clone the repository:
 
 ```bash
-git clone <repository-url>
+git clone https://github.com/Heptaniko/it-operations-toolkit.git
 cd it-operations-toolkit
 ```
 
 ### Windows
 
-Run the scripts from PowerShell:
+Run from PowerShell:
 
 ```powershell
 .\windows\system-info.ps1
@@ -84,7 +118,7 @@ Run the scripts from PowerShell:
 
 ### Linux
 
-Run the scripts from a terminal:
+Run from a Linux terminal:
 
 ```bash
 bash linux/system-info.sh
@@ -92,37 +126,37 @@ bash linux/service-check.sh
 bash linux/network-diagnostic.sh
 ```
 
-## Reports
+## Output
 
-Each script generates:
+Each script generates two reports:
 
-- A human-readable TXT report.
-- A structured JSON report.
+- **TXT:** Human-readable diagnostic report.
+- **JSON:** Structured data for further processing or integration.
 
-Reports are saved in the `reports/` directory.
+Generated reports are stored in the `reports/` directory and excluded from version control to avoid publishing machine-specific information.
 
-Generated reports are excluded from version control to avoid publishing machine-specific information.
+## Validation
 
-## Testing
-
-The Bash scripts can be checked for syntax errors with:
+Check Bash script syntax:
 
 ```bash
 bash -n linux/*.sh
 ```
 
+Check PowerShell syntax using the PowerShell parser.
+
 ## Project Goals
 
-This project was developed to practise and demonstrate practical skills in:
+This project was developed to practise and demonstrate:
 
-- IT support and troubleshooting.
-- Windows and Linux system administration.
+- Cross-platform system administration.
+- Windows and Linux troubleshooting.
 - Service monitoring.
 - Network diagnostics.
 - Shell scripting and automation.
-- Structured data generation with JSON.
-- Git and version control.
+- JSON data generation.
+- Git version control.
 
 ## Disclaimer
 
-This toolkit is intended for educational and diagnostic purposes. Network connectivity results may vary depending on the operating system, network configuration and virtualized environments such as WSL2.
+This toolkit is intended for educational and diagnostic purposes. Results may vary depending on the operating system, permissions, network configuration and virtualized environments such as WSL2.
