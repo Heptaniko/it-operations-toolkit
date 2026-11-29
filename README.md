@@ -195,6 +195,10 @@ This project was developed to practise and demonstrate:
 - JSON data generation.
 - Git version control.
 
+## License
+
+This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
+
 ## Disclaimer
 
 This toolkit is intended for educational and diagnostic purposes. Results may vary depending on the operating system, permissions, network configuration and virtualized environments such as WSL2.
