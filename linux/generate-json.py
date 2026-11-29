@@ -86,12 +86,13 @@ def generate_service_report(args):
 
     write_json(output_file, data)
 
+
 def generate_network_report(args):
-    output_file = args[1]
-    gateway = args[2]
-    gateway_test = args[3] == "true"
-    internet_test = args[4] == "true"
-    dns_test = args[5] == "true"
+    output_file = args[0]
+    gateway = args[1]
+    gateway_test = args[2] == "true"
+    internet_test = args[3] == "true"
+    dns_test = args[4] == "true"
 
     interfaces_output = subprocess.check_output(
         ["ip", "-brief", "address"],

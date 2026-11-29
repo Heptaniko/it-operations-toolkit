@@ -77,51 +77,13 @@ echo "$REPORT"
 echo "$REPORT" > "$REPORT_FILE"
 
 # Generate JSON report
-python3 - "$JSON_FILE" "$GATEWAY" "$GATEWAY_TEST" "$INTERNET_TEST" "$DNS_TEST" <<'PY'
-import json
-import subprocess
-import sys
-from datetime import datetime
-
-interfaces_output = subprocess.check_output(
-    ["ip", "-brief", "address"],
-    text=True
-)
-
-interfaces = []
-
-for line in interfaces_output.strip().splitlines():
-    parts = line.split()
-
-    if len(parts) >= 2:
-        interfaces.append({
-            "Name": parts[0],
-            "State": parts[1],
-            "Addresses": parts[2:]
-        })
-
-with open("/etc/resolv.conf") as file:
-    dns_servers = [
-        line.split()[1]
-        for line in file
-        if line.startswith("nameserver")
-    ]
-
-data = {
-    "Timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-    "DefaultGateway": sys.argv[2] or None,
-    "DNSServers": dns_servers,
-    "Interfaces": interfaces,
-    "ConnectivityTests": {
-        "GatewayReachable": sys.argv[3] == "true",
-        "InternetIPReachable": sys.argv[4] == "true",
-        "DNSResolution": sys.argv[5] == "true"
-    }
-}
-
-with open(sys.argv[1], "w") as file:
-    json.dump(data, file, indent=4)
-PY
+python3 "$SCRIPT_DIRECTORY/generate-json.py" \
+    network \
+    "$JSON_FILE" \
+    "$GATEWAY" \
+    "$GATEWAY_TEST" \
+    "$INTERNET_TEST" \
+    "$DNS_TEST"
 
 echo ""
 echo "TXT report saved: $REPORT_FILE"
