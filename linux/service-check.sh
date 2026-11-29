@@ -79,31 +79,10 @@ done
 } > "$REPORT_FILE"
 
 # Generate JSON report
-python3 - "$JSON_FILE" "${RESULTS[@]}" <<'PY'
-import json
-import sys
-from datetime import datetime
-
-services = []
-
-for item in sys.argv[2:]:
-    name, status, start_mode, result = item.split("|", 3)
-
-    services.append({
-        "Name": name,
-        "Status": status,
-        "StartMode": start_mode,
-        "Result": result
-    })
-
-data = {
-    "Timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-    "Services": services
-}
-
-with open(sys.argv[1], "w") as file:
-    json.dump(data, file, indent=4)
-PY
+python3 "$SCRIPT_DIRECTORY/generate-json.py" \
+    services \
+    "$JSON_FILE" \
+    "${RESULTS[@]}"
 
 echo ""
 echo "TXT report saved: $REPORT_FILE"

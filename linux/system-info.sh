@@ -64,41 +64,16 @@ echo "$REPORT"
 echo "$REPORT" > "$REPORT_FILE"
 
 # Generate JSON report
-python3 - "$JSON_FILE" <<PY
-import json
-import subprocess
-import sys
-from datetime import datetime
-
-data = {
-    "Timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-    "Hostname": "$HOSTNAME",
-    "OperatingSystem": "$OS",
-    "Kernel": "$KERNEL",
-    "Processor": "$CPU",
-    "LogicalProcessors": int("$CORES"),
-    "RAM": "$TOTAL_RAM",
-    "Uptime": "$UPTIME",
-        "Disks": [
-        {
-            "Filesystem": row[0],
-            "Size": row[1],
-            "Used": row[2],
-            "Available": row[3],
-            "UsePercent": row[4]
-        }
-        for row in subprocess.check_output(
-            ["df", "-h", "--output=source,size,used,avail,pcent", "-x", "tmpfs", "-x", "devtmpfs"],
-            text=True
-        ).strip().splitlines()[1:]
-        if row.split()[0].startswith("/dev/")
-        for row in [row.split()]
-    ]
-}
-
-with open(sys.argv[1], "w") as file:
-    json.dump(data, file, indent=4)
-PY
+python3 "$SCRIPT_DIRECTORY/generate-json.py" \
+    system \
+    "$JSON_FILE" \
+    "$HOSTNAME" \
+    "$OS" \
+    "$KERNEL" \
+    "$CPU" \
+    "$CORES" \
+    "$TOTAL_RAM" \
+    "$UPTIME"
 
 echo ""
 echo "TXT report saved: $REPORT_FILE"

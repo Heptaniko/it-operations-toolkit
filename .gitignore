@@ -1,3 +1,7 @@
 # Generated diagnostic reports
 reports/*.txt
 reports/*.json
+
+# Python cache files
+__pycache__/
+*.py[cod]
