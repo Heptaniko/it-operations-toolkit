@@ -1,10 +1,10 @@
-
-
 # IT Operations Toolkit
 
-A cross-platform system administration and troubleshooting toolkit built primarily with PowerShell and Bash, with Python 3 used for JSON report generation in the Linux scripts.
+A cross-platform system administration and troubleshooting toolkit built with PowerShell, Bash and Python 3.
 
 The project automates common IT support and system administration tasks across Windows and Linux environments, collecting system information, monitoring services and performing network diagnostics.
+
+On Linux, Bash scripts collect system data and execute diagnostic checks, while a shared Python module (`generate-json.py`) handles structured JSON report generation.
 
 ## Features
 
@@ -16,13 +16,15 @@ The project automates common IT support and system administration tasks across W
 | Service Checker | Monitors Windows services and classifies their status. |
 | Network Diagnostics | Inspects network adapters, IP configuration, gateway, DNS and connectivity. |
 
-### Linux — Bash
+### Linux — Bash and Python
 
 | Module | Description |
 |---|---|
 | System Information | Collects OS, kernel, CPU, RAM, storage and uptime information. |
 | Service Checker | Checks systemd services and their startup configuration. |
 | Network Diagnostics | Inspects interfaces, gateway, DNS and network connectivity. |
+
+Linux scripts use a shared Python module to generate JSON reports, avoiding duplicated JSON-generation logic.
 
 ## Screenshots
 
@@ -58,10 +60,10 @@ The project automates common IT support and system administration tasks across W
 
 - PowerShell 5.1+
 - Bash
-- Python 3 (JSON report generation)
+- Python 3
 - Windows CIM
 - systemd
-- Linux networking utilities (ip, ping, getent)
+- Linux networking utilities (`ip`, `ping`, `getent`)
 - Git and GitHub
 
 ## Project Structure
@@ -75,7 +77,8 @@ it-operations-toolkit/
 ├── linux/
 │   ├── system-info.sh
 │   ├── service-check.sh
-│   └── network-diagnostic.sh
+│   ├── network-diagnostic.sh
+│   └── generate-json.py
 ├── docs/
 │   ├── examples/
 │   │   ├── system-report.txt
@@ -94,10 +97,12 @@ it-operations-toolkit/
 ## Requirements
 
 ### Windows
+
 - Windows PowerShell 5.1 or later.
 - Network cmdlets available in the Windows environment.
 
 ### Linux
+
 - Bash
 - Python 3
 - systemd
@@ -141,7 +146,24 @@ Each script generates two reports:
 - **TXT:** Human-readable diagnostic report.
 - **JSON:** Structured data for further processing or integration.
 
+On Linux, the Bash scripts collect diagnostic information and pass the required data to `linux/generate-json.py`, which generates the JSON reports.
+
 Generated reports are stored in the `reports/` directory and excluded from version control to avoid publishing machine-specific information.
+
+### Sample TXT Output
+
+Example output from the Linux Service Checker:
+
+```text
+LINUX SERVICE DIAGNOSTICS
+
+SERVICE                STATUS       START MODE      RESULT
+ssh                    Not Found    Unknown         UNKNOWN
+cron                   active       enabled         OK
+systemd-resolved       active       enabled         OK
+```
+
+This example demonstrates how the toolkit identifies service availability and classifies diagnostic results.
 
 ## Sample Reports
 
@@ -163,6 +185,14 @@ Run in a Linux terminal:
 
 ```bash
 bash -n linux/*.sh
+```
+
+### Python syntax validation
+
+Run in a Linux terminal:
+
+```bash
+python3 -m py_compile linux/generate-json.py
 ```
 
 ### PowerShell syntax validation
@@ -200,7 +230,7 @@ This project was developed to practise and demonstrate:
 - Service monitoring.
 - Network diagnostics.
 - Shell scripting and automation.
-- JSON data generation.
+- Python-based JSON generation.
 - Git version control.
 
 ## License
