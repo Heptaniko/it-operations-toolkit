@@ -1,0 +1,26 @@
+==========================================
+       LINUX SYSTEM INFORMATION
+==========================================
+
+REPORT DATE: SAMPLE DATA
+
+[SYSTEM]
+Hostname: linux-lab-01
+Operating System: Ubuntu 24.04 LTS
+Kernel: 6.8.0-example
+
+[HARDWARE]
+CPU: Example x86_64 CPU
+Logical Processors: 4
+RAM: 8Gi
+
+[STORAGE]
+Filesystem      Size  Used Avail Use%
+/dev/sda1        40G   12G   26G  32%
+
+[SYSTEM UPTIME]
+Uptime: up 2 hours
+
+==========================================
+       DIAGNOSTIC COMPLETED
+==========================================

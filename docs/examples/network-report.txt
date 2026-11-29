@@ -1,0 +1,24 @@
+==========================================
+         LINUX NETWORK DIAGNOSTIC
+==========================================
+
+REPORT DATE: SAMPLE DATA
+
+[NETWORK INTERFACES]
+lo               UNKNOWN        127.0.0.1/8 ::1/128
+eth0             UP             192.0.2.10/24
+
+[DEFAULT GATEWAY]
+192.0.2.1
+
+[DNS SERVERS]
+192.0.2.53
+
+[CONNECTIVITY TESTS]
+Gateway reachable: false
+Internet IP reachable: true
+DNS resolution: true
+
+==========================================
+         DIAGNOSTIC COMPLETED
+==========================================

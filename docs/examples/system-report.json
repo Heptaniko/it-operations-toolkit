@@ -1,0 +1,19 @@
+{
+    "Timestamp": "2026-01-01 10:00:00",
+    "Hostname": "linux-lab-01",
+    "OperatingSystem": "Ubuntu 24.04 LTS",
+    "Kernel": "6.8.0-example",
+    "Processor": "Example x86_64 CPU",
+    "LogicalProcessors": 4,
+    "RAM": "8Gi",
+    "Uptime": "up 2 hours",
+    "Disks": [
+        {
+            "Filesystem": "/dev/sda1",
+            "Size": "40G",
+            "Used": "12G",
+            "Available": "26G",
+            "UsePercent": "32%"
+        }
+    ]
+}

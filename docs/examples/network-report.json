@@ -1,0 +1,29 @@
+{
+    "Timestamp": "2026-01-01 10:10:00",
+    "DefaultGateway": "192.0.2.1",
+    "DNSServers": [
+        "192.0.2.53"
+    ],
+    "Interfaces": [
+        {
+            "Name": "lo",
+            "State": "UNKNOWN",
+            "Addresses": [
+                "127.0.0.1/8",
+                "::1/128"
+            ]
+        },
+        {
+            "Name": "eth0",
+            "State": "UP",
+            "Addresses": [
+                "192.0.2.10/24"
+            ]
+        }
+    ],
+    "ConnectivityTests": {
+        "GatewayReachable": false,
+        "InternetIPReachable": true,
+        "DNSResolution": true
+    }
+}

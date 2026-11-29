@@ -1,0 +1,7 @@
+LINUX SERVICE DIAGNOSTICS
+Date: SAMPLE DATA
+
+SERVICE                STATUS       START MODE      RESULT
+ssh                    Not Found    Unknown         UNKNOWN
+cron                   active       enabled         OK
+systemd-resolved       active       enabled         OK

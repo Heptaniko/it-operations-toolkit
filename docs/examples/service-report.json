@@ -1,0 +1,23 @@
+{
+    "Timestamp": "2026-01-01 10:05:00",
+    "Services": [
+        {
+            "Name": "ssh",
+            "Status": "Not Found",
+            "StartMode": "Unknown",
+            "Result": "UNKNOWN"
+        },
+        {
+            "Name": "cron",
+            "Status": "active",
+            "StartMode": "enabled",
+            "Result": "OK"
+        },
+        {
+            "Name": "systemd-resolved",
+            "Status": "active",
+            "StartMode": "enabled",
+            "Result": "OK"
+        }
+    ]
+}
