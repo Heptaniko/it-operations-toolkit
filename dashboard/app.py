@@ -90,7 +90,10 @@ with st.expander("Recent reports"):
     if reports:
         columns = ["Module", "Status", "Host", "Platform", "Timestamp (UTC)", "File"]
         rows = [[r["module"], r["status"], r["hostname"], r["platform"], r["timestamp"], r["_file"]] for r in reports]
-        escape_cell = lambda value: str(value).replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;").replace("\n", " ")
+
+        def escape_cell(value):
+            return str(value).replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;").replace("\n", " ")
+
         table = ["| " + " | ".join(columns) + " |", "| " + " | ".join("---" for _ in columns) + " |"]
         table.extend("| " + " | ".join(escape_cell(value) for value in row) + " |" for row in rows)
         st.markdown("\n".join(table))
