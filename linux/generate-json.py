@@ -78,6 +78,7 @@ def system(args):
         cpu_percent = None
         errors.append("CPU usage is unavailable: failed to read /proc/stat.")
     ram_total = None
+    ram_available = None
     try:
         for line in Path("/proc/meminfo").read_text().splitlines():
             if line.startswith("MemTotal:"):
@@ -85,7 +86,7 @@ def system(args):
             elif line.startswith("MemAvailable:"):
                 ram_available = int(line.split()[1]) * 1024
         ram_percent = round((ram_total - ram_available) * 100 / ram_total, 1) if ram_total else None
-    except (OSError, UnboundLocalError):
+    except (OSError, ValueError):
         ram_percent = None
         errors.append("Memory usage is unavailable: failed to read /proc/meminfo.")
     thresholds = (("cpu", cpu_percent), ("ram", ram_percent), ("disk", max((d["used_percent"] for d in disks), default=None)))
@@ -125,7 +126,7 @@ def system(args):
     write(output, "system_info", status, {
         "operating_system": os_name, "kernel": kernel, "manufacturer": manufacturer, "model": model,
         "cpu_model": cpu, "cpu_usage_percent": cpu_percent, "logical_processors": int(cores), "current_user": os.environ.get("USER"),
-        "ram_total_bytes": ram_total, "ram_used_percent": ram_percent, "uptime_seconds": uptime_seconds,
+        "ram_total_bytes": ram_total, "ram_free_bytes": ram_available, "ram_used_percent": ram_percent, "uptime_seconds": uptime_seconds,
         "disks": disks, "network_interfaces": network,
     }, warnings, errors)
 
