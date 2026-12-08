@@ -148,7 +148,11 @@ def services(args):
 def network(args):
     output, gateway, gateway_test, internet_test, dns_test, *target_results = args
     try:
-        interfaces = [line.split() for line in subprocess.check_output(["ip", "-brief", "address"], text=True).splitlines()]
+        interfaces = []
+        for line in subprocess.check_output(["ip", "-brief", "address"], text=True).splitlines():
+            fields = line.split()
+            if fields:
+                interfaces.append({"name": fields[0], "status": fields[1] if len(fields) > 1 else "unknown", "addresses": fields[2:]})
     except (OSError, subprocess.SubprocessError):
         interfaces = []
     try:

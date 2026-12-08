@@ -114,6 +114,18 @@ class DashboardDataTests(unittest.TestCase):
         self.assertEqual(generated["status"], "OK")
         self.assertEqual(generated["results"]["services"][0]["result"], "DISABLED")
 
+    def test_linux_network_report_uses_cross_platform_interface_shape(self):
+        import tempfile
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "network.json"
+            with patch.object(GENERATOR.subprocess, "check_output", return_value="eth0 UP 192.0.2.10/24\n"):
+                GENERATOR.network([str(path), "192.0.2.1", "true", "true", "true", "1.1.1.1=true"])
+            results = json.loads(path.read_text(encoding="utf-8"))["results"]
+        self.assertEqual(results["interfaces"], [{"name": "eth0", "status": "UP", "addresses": ["192.0.2.10/24"]}])
+        self.assertEqual(results["internet_targets"], [{"target": "1.1.1.1", "reachable": True}])
+        self.assertIn("dns_servers", results)
+
 
 if __name__ == "__main__":
     unittest.main()

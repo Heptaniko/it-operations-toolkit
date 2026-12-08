@@ -21,7 +21,7 @@ $JsonFile = Join-Path $ReportDirectory "network-report_$Timestamp.json"
 # Collect network configuration
 try {
     $IPConfiguration = Get-NetIPConfiguration -ErrorAction Stop |
-        Where-Object { $_.IPv4DefaultGateway -ne $null }
+        Where-Object { $_.NetAdapter -ne $null }
 
     $NetworkAdapters = Get-NetAdapter -ErrorAction Stop |
         Where-Object { $_.Status -eq "Up" }
@@ -122,31 +122,19 @@ $Report | Out-File -FilePath $ReportFile -Encoding utf8
 
 # Generate structured JSON report
 $NetworkResults = [ordered]@{
-    adapters = @(
+    interfaces = @(
         foreach ($Adapter in $NetworkAdapters) {
-            [PSCustomObject]@{
-                Name = $Adapter.Name
-                Description = $Adapter.InterfaceDescription
-                Status = $Adapter.Status
-            }
+            $Configuration = $IPConfiguration | Where-Object InterfaceAlias -eq $Adapter.Name | Select-Object -First 1
+            $Addresses = @($Configuration.IPv4Address.IPAddress) + @($Configuration.IPv6Address.IPAddress) | Where-Object { $_ }
+            [PSCustomObject]@{ name=$Adapter.Name; status=[string]$Adapter.Status; addresses=@($Addresses) }
         }
     )
-
-    ip_configuration = @(
-        foreach ($Configuration in $IPConfiguration) {
-            [PSCustomObject]@{
-                Interface = $Configuration.InterfaceAlias
-                IPv4Address = $Configuration.IPv4Address.IPAddress
-                Gateway = $Configuration.IPv4DefaultGateway.NextHop
-                DNSServers = @($Configuration.DNSServer.ServerAddresses)
-            }
-        }
-    )
-
+    default_gateway = $Gateway
+    dns_servers = @($IPConfiguration | ForEach-Object { $_.DNSServer.ServerAddresses } | Sort-Object -Unique)
+    internet_targets = $InternetResults
     connectivity_tests = [PSCustomObject]@{
         gateway_reachable = [bool]$GatewayTest
         internet_ip_reachable = [bool]$InternetTest
-        internet_targets = $InternetResults
         dns_resolution = [bool]$DNSTest
     }
 }
