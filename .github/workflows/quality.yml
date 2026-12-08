@@ -19,7 +19,7 @@ jobs:
       - name: Install Python quality tools
         run: python -m pip install -r requirements-dev.txt
       - name: Ruff
-        run: ruff check config dashboard linux tests
+        run: ruff check --output-format=github config dashboard linux tests
       - name: Pytest
         run: pytest -q
       - name: Unit tests
