@@ -21,6 +21,15 @@ try {
     try { Get-ToolkitConfig | Out-Null } catch { $rejected = $true }
     if (-not $rejected) { throw 'Invalid threshold configuration was accepted.' }
 
+    $invalidRequiredPath = Join-Path $tempRoot 'invalid-required-service.json'
+    $invalidRequired = Get-Content -Raw (Join-Path $root 'config\config.example.json') | ConvertFrom-Json
+    $invalidRequired.services.required.windows += 'not-monitored'
+    $invalidRequired | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $invalidRequiredPath -Encoding UTF8
+    $env:ITOT_CONFIG = $invalidRequiredPath
+    $rejected = $false
+    try { Get-ToolkitConfig | Out-Null } catch { $rejected = $true }
+    if (-not $rejected) { throw 'A required service missing from the monitored list was accepted.' }
+
     $reportPath = Join-Path $tempRoot 'report.json'
     $env:ITOT_CONFIG = $null
     Write-ToolkitReport -Path $reportPath -Module 'system_info' -Status 'WARNING' -Results @{ cpu_usage_percent = 85 } -Warnings @('CPU threshold reached')

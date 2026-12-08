@@ -16,6 +16,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
+      - name: Install Python quality tools
+        run: python -m pip install pytest ruff
+      - name: Ruff
+        run: ruff check config dashboard linux tests
+      - name: Pytest
+        run: pytest -q
       - name: Unit tests
         run: python -m unittest discover -s tests -v
       - name: Python syntax
@@ -23,6 +29,12 @@ jobs:
       - name: Bash syntax
         if: runner.os == 'Linux'
         run: bash -n linux/*.sh
+      - name: ShellCheck
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes shellcheck
+          shellcheck --severity=error linux/*.sh
       - name: Run Linux collectors and validate report contract
         if: runner.os == 'Linux'
         shell: bash
@@ -49,6 +61,13 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./tests/test_windows_config.ps1
+      - name: PSScriptAnalyzer
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Install-Module PSScriptAnalyzer -Scope CurrentUser -Force -Repository PSGallery
+          $issues = Invoke-ScriptAnalyzer -Path windows -Recurse -Severity Error
+          if ($issues) { $issues | Format-Table -AutoSize; throw 'PSScriptAnalyzer reported errors.' }
       - name: Run Windows collectors and validate report contract
         if: runner.os == 'Windows'
         shell: pwsh

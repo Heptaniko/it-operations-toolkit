@@ -126,6 +126,22 @@ class DashboardDataTests(unittest.TestCase):
         self.assertEqual(results["internet_targets"], [{"target": "1.1.1.1", "reachable": True}])
         self.assertIn("dns_servers", results)
 
+    def test_linux_system_collection_failures_are_reported(self):
+        import os
+        import tempfile
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "system.json"
+            logs = Path(directory) / "logs"
+            args = [str(path), "HOST", "Linux", "kernel", "CPU", "4", "8G", "up 1 hour"]
+            with patch.dict(os.environ, {"ITOT_LOGS": str(logs)}):
+                with patch.object(GENERATOR.subprocess, "check_output", side_effect=OSError("command missing")):
+                    GENERATOR.system(args)
+            generated = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(generated["status"], "ERROR")
+        self.assertTrue(any("Storage collection failed" in item for item in generated["errors"]))
+        self.assertTrue(any("Network interface collection failed" in item for item in generated["errors"]))
+
 
 if __name__ == "__main__":
     unittest.main()

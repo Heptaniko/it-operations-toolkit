@@ -29,6 +29,22 @@ def main():
             datetime.fromisoformat(report["timestamp"].replace("Z", "+00:00"))
         except ValueError as exc:
             raise SystemExit(f"Invalid timestamp in {report['_file']}: {exc}") from exc
+        results = report["results"]
+        if report["module"] == "system_info":
+            if not isinstance(results.get("uptime_seconds"), (int, float)):
+                raise SystemExit(f"{report['_file']}: uptime_seconds must be numeric")
+            if not isinstance(results.get("network_interfaces"), list):
+                raise SystemExit(f"{report['_file']}: network_interfaces must be an array")
+            for disk in results.get("disks", []):
+                if not all(key in disk for key in ("drive", "total_bytes", "used_bytes", "free_bytes", "used_percent")):
+                    raise SystemExit(f"{report['_file']}: disk entry does not match the shared schema")
+        elif report["module"] == "network_diagnostic":
+            if not isinstance(results.get("interfaces"), list) or not isinstance(results.get("internet_targets"), list):
+                raise SystemExit(f"{report['_file']}: network results do not match the shared schema")
+            if not isinstance(results.get("connectivity_tests"), dict):
+                raise SystemExit(f"{report['_file']}: connectivity_tests must be an object")
+        elif report["module"] == "service_check" and not isinstance(results.get("services"), list):
+            raise SystemExit(f"{report['_file']}: services must be an array")
     print(f"Validated {len(selected)} {args.platform} reports with the shared JSON contract.")
 
 
