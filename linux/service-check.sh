@@ -8,7 +8,10 @@
 
 # Report configuration
 SCRIPT_DIRECTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPORT_DIRECTORY="$SCRIPT_DIRECTORY/../reports"
+CONFIG_FILE="${ITOT_CONFIG:-$SCRIPT_DIRECTORY/../config/config.json}"
+[[ -f "$CONFIG_FILE" ]] || CONFIG_FILE="$SCRIPT_DIRECTORY/../config/config.example.json"
+REPORT_RELATIVE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["reports"]["output_directory"])' "$CONFIG_FILE") || exit 3
+REPORT_DIRECTORY="$SCRIPT_DIRECTORY/../$REPORT_RELATIVE"
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
 
 mkdir -p "$REPORT_DIRECTORY"
@@ -16,8 +19,8 @@ mkdir -p "$REPORT_DIRECTORY"
 REPORT_FILE="$REPORT_DIRECTORY/service-report_$TIMESTAMP.txt"
 JSON_FILE="$REPORT_DIRECTORY/service-report_$TIMESTAMP.json"
 
-# Services to monitor
-SERVICES=("ssh" "cron" "systemd-resolved")
+# Services to monitor (config.json overrides the documented example)
+mapfile -t SERVICES < <(python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))["services"]["linux"]))' "$CONFIG_FILE") || exit 3
 
 # Collect service information
 RESULTS=()
@@ -33,6 +36,8 @@ for SERVICE in "${SERVICES[@]}"; do
             RESULT="OK"
         elif [ "$START_MODE" = "disabled" ]; then
             RESULT="DISABLED"
+        elif [ "$STATUS" = "inactive" ] && [ "$START_MODE" = "enabled" ]; then
+            RESULT="WARNING"
         elif [ "$STATUS" = "inactive" ]; then
             RESULT="INFO"
         else
@@ -83,7 +88,11 @@ python3 "$SCRIPT_DIRECTORY/generate-json.py" \
     services \
     "$JSON_FILE" \
     "${RESULTS[@]}"
+GENERATOR_STATUS=$?
+if [[ $GENERATOR_STATUS -ne 0 ]]; then [[ $GENERATOR_STATUS -eq 3 ]] && exit 3 || exit 2; fi
 
 echo ""
 echo "TXT report saved: $REPORT_FILE"
 echo "JSON report saved: $JSON_FILE"
+STATUS=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$JSON_FILE") || exit 2
+[[ "$STATUS" == "OK" ]] || exit 1

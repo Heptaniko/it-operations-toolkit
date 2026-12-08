@@ -8,7 +8,10 @@
 
 # Report configuration
 SCRIPT_DIRECTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPORT_DIRECTORY="$SCRIPT_DIRECTORY/../reports"
+CONFIG_FILE="${ITOT_CONFIG:-$SCRIPT_DIRECTORY/../config/config.json}"
+[[ -f "$CONFIG_FILE" ]] || CONFIG_FILE="$SCRIPT_DIRECTORY/../config/config.example.json"
+REPORT_RELATIVE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["reports"]["output_directory"])' "$CONFIG_FILE") || exit 3
+REPORT_DIRECTORY="$SCRIPT_DIRECTORY/../$REPORT_RELATIVE"
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
 
 mkdir -p "$REPORT_DIRECTORY"
@@ -74,7 +77,11 @@ python3 "$SCRIPT_DIRECTORY/generate-json.py" \
     "$CORES" \
     "$TOTAL_RAM" \
     "$UPTIME"
+GENERATOR_STATUS=$?
+if [[ $GENERATOR_STATUS -ne 0 ]]; then [[ $GENERATOR_STATUS -eq 3 ]] && exit 3 || exit 2; fi
 
 echo ""
 echo "TXT report saved: $REPORT_FILE"
 echo "JSON report saved: $JSON_FILE"
+STATUS=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$JSON_FILE") || exit 2
+[[ "$STATUS" == "OK" ]] || exit 1

@@ -10,7 +10,10 @@
 
 # Report configuration
 SCRIPT_DIRECTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPORT_DIRECTORY="$SCRIPT_DIRECTORY/../reports"
+CONFIG_FILE="${ITOT_CONFIG:-$SCRIPT_DIRECTORY/../config/config.json}"
+[[ -f "$CONFIG_FILE" ]] || CONFIG_FILE="$SCRIPT_DIRECTORY/../config/config.example.json"
+REPORT_RELATIVE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["reports"]["output_directory"])' "$CONFIG_FILE") || exit 3
+REPORT_DIRECTORY="$SCRIPT_DIRECTORY/../$REPORT_RELATIVE"
 TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
 
 mkdir -p "$REPORT_DIRECTORY"
@@ -19,6 +22,10 @@ REPORT_FILE="$REPORT_DIRECTORY/network-report_$TIMESTAMP.txt"
 JSON_FILE="$REPORT_DIRECTORY/network-report_$TIMESTAMP.json"
 
 # Collect network information
+mapfile -t NETWORK_CONFIG < <(python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))["network"]; print(c["targets"][0]); print(c["dns_test"]); print(int(c["timeout_ms"])//1000)' "$CONFIG_FILE") || exit 3
+INTERNET_TARGET="${NETWORK_CONFIG[0]}"
+DNS_TARGET="${NETWORK_CONFIG[1]}"
+TIMEOUT="${NETWORK_CONFIG[2]}"
 INTERFACES=$(ip -brief address)
 GATEWAY=$(ip route | awk '$1 == "default" {print $3; exit}')
 DNS_SERVERS=$(awk '/^nameserver/ {print $2}' /etc/resolv.conf)
@@ -26,21 +33,21 @@ DNS_SERVERS=$(awk '/^nameserver/ {print $2}' /etc/resolv.conf)
 # Test gateway connectivity
 GATEWAY_TEST="false"
 
-if [[ -n "$GATEWAY" ]] && ping -c 2 -W 2 "$GATEWAY" >/dev/null 2>&1; then
+if [[ -n "$GATEWAY" ]] && ping -c 2 -W "$TIMEOUT" "$GATEWAY" >/dev/null 2>&1; then
     GATEWAY_TEST="true"
 fi
 
 # Test internet connectivity
 INTERNET_TEST="false"
 
-if ping -c 2 -W 2 1.1.1.1 >/dev/null 2>&1; then
+if ping -c 2 -W "$TIMEOUT" "$INTERNET_TARGET" >/dev/null 2>&1; then
     INTERNET_TEST="true"
 fi
 
 # Test DNS resolution
 DNS_TEST="false"
 
-if getent hosts google.com >/dev/null 2>&1; then
+if getent hosts "$DNS_TARGET" >/dev/null 2>&1; then
     DNS_TEST="true"
 fi
 
@@ -84,8 +91,12 @@ python3 "$SCRIPT_DIRECTORY/generate-json.py" \
     "$GATEWAY_TEST" \
     "$INTERNET_TEST" \
     "$DNS_TEST"
+GENERATOR_STATUS=$?
+if [[ $GENERATOR_STATUS -ne 0 ]]; then [[ $GENERATOR_STATUS -eq 3 ]] && exit 3 || exit 2; fi
 
 echo ""
 echo "TXT report saved: $REPORT_FILE"
 echo "JSON report saved: $JSON_FILE"
+STATUS=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$JSON_FILE") || exit 2
+[[ "$STATUS" == "OK" ]] || exit 1
 
