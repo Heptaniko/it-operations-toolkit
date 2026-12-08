@@ -96,6 +96,24 @@ class DashboardDataTests(unittest.TestCase):
         self.assertEqual(events[0]["module"], "service_check")
         self.assertEqual(events[0]["level"], "WARNING")
 
+    def test_disabled_required_linux_service_is_warning(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "service.json"
+            GENERATOR.services([str(path), "cron|inactive|disabled|DISABLED"])
+            generated = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(generated["status"], "WARNING")
+        self.assertEqual(generated["results"]["services"][0]["result"], "WARNING")
+
+    def test_disabled_optional_linux_service_is_informational(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "service.json"
+            GENERATOR.services([str(path), "ssh|inactive|disabled|DISABLED"])
+            generated = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(generated["status"], "OK")
+        self.assertEqual(generated["results"]["services"][0]["result"], "DISABLED")
+
 
 if __name__ == "__main__":
     unittest.main()

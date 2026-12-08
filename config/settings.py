@@ -29,6 +29,11 @@ def validate_config(config):
             services = config["services"][platform]
             if not isinstance(services, list) or not services or not all(isinstance(item, str) and item for item in services):
                 raise ValueError(f"services.{platform} must contain at least one service name")
+            required = config["services"]["required"][platform]
+            if not isinstance(required, list) or not all(isinstance(item, str) and item for item in required):
+                raise ValueError(f"services.required.{platform} must be a list of service names")
+            if not set(required).issubset(services):
+                raise ValueError(f"services.required.{platform} must be a subset of services.{platform}")
         reports = config["reports"]
         if not isinstance(reports["output_directory"], str) or not reports["output_directory"]:
             raise ValueError("reports.output_directory must be a non-empty path")

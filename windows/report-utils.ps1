@@ -39,8 +39,13 @@ function Get-ToolkitConfig {
     if (-not $config.network.targets -or -not $config.network.dns_test -or [int]$config.network.timeout_ms -lt 1) {
         throw "Invalid toolkit configuration at '$path': network settings are incomplete."
     }
-    if (-not $config.services.windows -or -not $config.services.linux -or -not $config.reports.output_directory) {
+    if (-not $config.services.windows -or -not $config.services.linux -or $null -eq $config.services.required.windows -or $null -eq $config.services.required.linux -or -not $config.reports.output_directory) {
         throw "Invalid toolkit configuration at '$path': service lists or report output directory are missing."
+    }
+    foreach ($platform in @('windows','linux')) {
+        $configured = @($config.services.$platform)
+        $required = @($config.services.required.$platform)
+        if (@($required | Where-Object { $_ -notin $configured }).Count) { throw "Invalid toolkit configuration at '$path': required $platform services must also be monitored." }
     }
     return $config
 }

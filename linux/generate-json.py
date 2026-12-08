@@ -132,9 +132,12 @@ def system(args):
 
 def services(args):
     output, *items = args
+    required = set(load_config()["services"]["required"]["linux"])
     rows = []
     for item in items:
         name, state, start_mode, result = item.split("|", 3)
+        if result == "DISABLED" and name in required:
+            result = "WARNING"
         rows.append({"name": name, "state": state, "start_mode": start_mode, "result": result})
     status = "ERROR" if any(x["result"] == "ERROR" for x in rows) else "CRITICAL" if any(x["result"] == "CRITICAL" for x in rows) else "WARNING" if any(x["result"] in ("WARNING", "UNKNOWN") for x in rows) else "OK"
     warnings = [f"Service {row['name']} result: {row['result']}" for row in rows if row["result"] in ("WARNING", "UNKNOWN")]

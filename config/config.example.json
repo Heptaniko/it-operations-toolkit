@@ -15,7 +15,11 @@
   },
   "services": {
     "windows": ["wuauserv", "WinDefend", "Dhcp", "Dnscache", "EventLog"],
-    "linux": ["ssh", "cron", "systemd-resolved"]
+    "linux": ["ssh", "cron", "systemd-resolved"],
+    "required": {
+      "windows": ["Dhcp", "Dnscache", "EventLog"],
+      "linux": ["cron"]
+    }
   },
   "reports": { "formats": ["json", "txt"], "output_directory": "reports" }
 }

@@ -18,6 +18,7 @@ $ReportFile = Join-Path $ReportDirectory "service-report_$Timestamp.txt"
 
 # Services to monitor
 $Services = @($Config.services.windows)
+$RequiredServices = @($Config.services.required.windows)
 
 
 $Results = foreach ($ServiceName in $Services) {
@@ -43,7 +44,7 @@ $Results = foreach ($ServiceName in $Services) {
     if ($Service) {
 
         if ($Service.StartMode -eq "Disabled") {
-            $Result = "DISABLED"
+            $Result = if ($ServiceName -in $RequiredServices) { "WARNING" } else { "DISABLED" }
         }
         elseif ($Service.State -eq "Running") {
             $Result = "OK"

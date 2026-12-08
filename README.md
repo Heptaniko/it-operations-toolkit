@@ -96,7 +96,7 @@ Copy `config/config.example.json` to `config/config.json` and change thresholds,
 
 `config/config.example.json` is the shared configuration contract. Both collectors validate the same required sections and threshold rules (`0 <= warning < critical <= 100`); Python unit tests and the Windows config test cover valid and invalid examples.
 
-Thresholds are percentages. For example, `ram_warning: 80` and `ram_critical: 90` report warning at 80% and critical at 90%. The service checker reports an auto-start service that is stopped as a warning, while a manually started or disabled service is informational. Review the configured service list for your environment to avoid false positives.
+Thresholds are percentages. For example, `ram_warning: 80` and `ram_critical: 90` report warning at 80% and critical at 90%. The service checker reports an auto-start service that is stopped as a warning. `services.required.windows` and `services.required.linux` define which monitored services must not be disabled; disabled optional services remain informational. Review these lists for your environment to avoid false positives.
 
 ## Reports and exit codes
 
