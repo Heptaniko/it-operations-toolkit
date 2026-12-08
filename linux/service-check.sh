@@ -12,7 +12,7 @@ CONFIG_FILE="${ITOT_CONFIG:-$SCRIPT_DIRECTORY/../config/config.json}"
 [[ -f "$CONFIG_FILE" ]] || CONFIG_FILE="$SCRIPT_DIRECTORY/../config/config.example.json"
 REPORT_RELATIVE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["reports"]["output_directory"])' "$CONFIG_FILE") || exit 3
 REPORT_DIRECTORY="$SCRIPT_DIRECTORY/../$REPORT_RELATIVE"
-TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S")
+TIMESTAMP=$(date +"%Y-%m-%d_%H-%M-%S-%N")
 
 mkdir -p "$REPORT_DIRECTORY"
 

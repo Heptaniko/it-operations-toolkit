@@ -13,7 +13,7 @@ if (!(Test-Path $ReportDirectory)) {
     New-Item -ItemType Directory -Path $ReportDirectory -Force | Out-Null
 }
 
-$Timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
+$Timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss-fffffff"
 $ReportFile = Join-Path $ReportDirectory "service-report_$Timestamp.txt"
 
 # Services to monitor

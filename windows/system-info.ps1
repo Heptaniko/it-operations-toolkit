@@ -16,7 +16,7 @@ if (!(Test-Path $ReportDirectory)) {
 }
 
 # Generate timestamp
-$Timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
+$Timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss-fffffff"
 $ReportFile = Join-Path $ReportDirectory "system-report_$Timestamp.txt"
 $JsonFile = Join-Path $ReportDirectory "system-report_$Timestamp.json"
 
