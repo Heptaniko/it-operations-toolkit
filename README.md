@@ -100,6 +100,8 @@ Reports are written to the configured output directory (`reports/` by default). 
 | 2 | Collection or report generation failed |
 | 3 | Configuration could not be read |
 
+Each collector appends a JSON Lines event to `logs/toolkit.log` with a UTC timestamp, module, level, message and exception detail when available. Set `ITOT_LOGS` to choose another log directory. The `logs/` directory is ignored by Git.
+
 ## Quality checks
 
 Run the standard-library unit test suite:

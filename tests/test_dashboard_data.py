@@ -79,15 +79,22 @@ class DashboardDataTests(unittest.TestCase):
         self.assertEqual(threshold_status(90, 80, 90), "CRITICAL")
 
     def test_linux_service_report_uses_shared_json_contract(self):
+        import os
         import tempfile
+        from unittest.mock import patch
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "service.json"
-            GENERATOR.services([str(path), "backup|inactive|enabled|WARNING"])
+            log_dir = Path(directory) / "logs"
+            with patch.dict(os.environ, {"ITOT_LOGS": str(log_dir)}):
+                GENERATOR.services([str(path), "backup|inactive|enabled|WARNING"])
             generated = json.loads(path.read_text(encoding="utf-8"))
+            events = [json.loads(line) for line in (log_dir / "toolkit.log").read_text(encoding="utf-8").splitlines()]
         self.assertTrue(validate_report(generated)[0])
         self.assertEqual(generated["platform"], "Linux")
         self.assertEqual(generated["status"], "WARNING")
         self.assertTrue(generated["warnings"])
+        self.assertEqual(events[0]["module"], "service_check")
+        self.assertEqual(events[0]["level"], "WARNING")
 
 
 if __name__ == "__main__":

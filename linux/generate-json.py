@@ -30,10 +30,27 @@ def make_report(module, status, results, warnings=None, errors=None):
     }
 
 
+def log_event(module, level, message, exception=None):
+    log_dir = Path(os.environ.get("ITOT_LOGS", ROOT / "logs"))
+    log_dir.mkdir(parents=True, exist_ok=True)
+    event = {
+        "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "module": module,
+        "level": level,
+        "message": message,
+        "exception": exception,
+    }
+    with (log_dir / "toolkit.log").open("a", encoding="utf-8") as file:
+        file.write(json.dumps(event, ensure_ascii=False) + "\n")
+
+
 def write(path, module, status, results, warnings=None, errors=None):
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text(json.dumps(make_report(module, status, results, warnings, errors), indent=2), encoding="utf-8")
+    level = "ERROR" if status == "ERROR" else "WARNING" if status in ("WARNING", "CRITICAL") else "INFO"
+    details = errors or warnings or []
+    log_event(module, level, f"Generated report {target.name}", "; ".join(details) if details else None)
 
 
 def system(args):
@@ -137,7 +154,9 @@ if __name__ == "__main__":
         main()
     except ValueError as exc:
         print(f"Invalid configuration: {exc}", file=sys.stderr)
+        log_event(sys.argv[1] if len(sys.argv) > 1 else "configuration", "ERROR", "Invalid configuration", str(exc))
         raise SystemExit(3)
     except (OSError, IndexError) as exc:
         print(f"Report generation failed: {exc}", file=sys.stderr)
+        log_event(sys.argv[1] if len(sys.argv) > 1 else "report_generation", "ERROR", "Report generation failed", str(exc))
         raise SystemExit(2)

@@ -1,13 +1,39 @@
+function Write-ToolkitLog {
+    param(
+        [Parameter(Mandatory)][string]$Module,
+        [Parameter(Mandatory)][ValidateSet('INFO','WARNING','ERROR')][string]$Level,
+        [Parameter(Mandatory)][string]$Message,
+        [string]$Exception
+    )
+    $directory = if ($env:ITOT_LOGS) { $env:ITOT_LOGS } else { Join-Path $PSScriptRoot "..\logs" }
+    if (-not (Test-Path $directory)) { New-Item -ItemType Directory -Path $directory -Force | Out-Null }
+    $event = [ordered]@{
+        timestamp = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
+        module = $Module
+        level = $Level
+        message = $Message
+        exception = $Exception
+    }
+    $line = $event | ConvertTo-Json -Compress
+    Add-Content -LiteralPath (Join-Path $directory 'toolkit.log') -Value $line -Encoding UTF8
+}
+
 function Get-ToolkitConfig {
     $path = if ($env:ITOT_CONFIG) { $env:ITOT_CONFIG } else { Join-Path $PSScriptRoot "..\config\config.json" }
     if (-not (Test-Path $path)) { $path = Join-Path $PSScriptRoot "..\config\config.example.json" }
     try { $config = Get-Content -Raw -LiteralPath $path | ConvertFrom-Json -ErrorAction Stop }
-    catch { throw "Invalid toolkit configuration at '$path': $($_.Exception.Message)" }
+    catch {
+        $message = "Invalid toolkit configuration at '$path': $($_.Exception.Message)"
+        Write-ToolkitLog -Module 'configuration' -Level 'ERROR' -Message 'Invalid configuration' -Exception $message
+        throw $message
+    }
     foreach ($metric in @('cpu', 'ram', 'disk')) {
         $warning = $config.monitoring."${metric}_warning"
         $critical = $config.monitoring."${metric}_critical"
         if ($null -eq $warning -or $null -eq $critical -or $warning -lt 0 -or $warning -ge $critical -or $critical -gt 100) {
-            throw "Invalid toolkit configuration at '$path': $metric thresholds must satisfy 0 <= warning < critical <= 100."
+            $message = "Invalid toolkit configuration at '$path': $metric thresholds must satisfy 0 <= warning < critical <= 100."
+            Write-ToolkitLog -Module 'configuration' -Level 'ERROR' -Message 'Invalid threshold configuration' -Exception $message
+            throw $message
         }
     }
     if (-not $config.network.targets -or -not $config.network.dns_test -or [int]$config.network.timeout_ms -lt 1) {
@@ -41,4 +67,7 @@ function Write-ToolkitReport {
         errors = @($Errors)
     }
     $report | ConvertTo-Json -Depth 8 | Set-Content -LiteralPath $Path -Encoding UTF8
+    $level = if ($Status -eq 'ERROR') { 'ERROR' } elseif ($Status -in @('WARNING','CRITICAL')) { 'WARNING' } else { 'INFO' }
+    $details = if ($Errors.Count) { $Errors -join '; ' } elseif ($Warnings.Count) { $Warnings -join '; ' } else { $null }
+    Write-ToolkitLog -Module $Module -Level $level -Message "Generated report $([System.IO.Path]::GetFileName($Path))" -Exception $details
 }
