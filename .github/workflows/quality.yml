@@ -34,8 +34,21 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes shellcheck
-          shellcheck --severity=error --format=gcc linux/*.sh tests/test_linux_common.sh
+          set +e
+          shellcheck --severity=error --format=json1 linux/*.sh tests/test_linux_common.sh > "$RUNNER_TEMP/shellcheck.json"
+          shellcheck_status=$?
+          set -e
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report = Path(os.environ["RUNNER_TEMP"]) / "shellcheck.json"
+          for issue in json.loads(report.read_text(encoding="utf-8"))["comments"]:
+              print(f"::error file={issue['file']},line={issue['line']},col={issue['column']},title=ShellCheck SC{issue['code']}::{issue['message']}")
+          PY
           bash tests/test_linux_common.sh
+          exit "$shellcheck_status"
       - name: Run Linux collectors and validate report contract
         if: runner.os == 'Linux'
         shell: bash
