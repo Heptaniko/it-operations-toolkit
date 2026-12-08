@@ -38,7 +38,15 @@ catch {
 $TotalRAM = [math]::Round($Computer.TotalPhysicalMemory / 1GB, 2)
 $FreeRAM = [math]::Round($OS.FreePhysicalMemory / 1MB, 2)
 $RAMUsedPercent = if ($Computer.TotalPhysicalMemory -gt 0) { [math]::Round(100 * (1 - (($OS.FreePhysicalMemory * 1KB) / $Computer.TotalPhysicalMemory)), 1) } else { $null }
-$CPUUsage = [math]::Round((Get-CimInstance Win32_Processor | Measure-Object -Property LoadPercentage -Average).Average, 1)
+$CollectionErrors = @()
+try {
+    $CPUUsage = [math]::Round((Get-CimInstance Win32_Processor -ErrorAction Stop | Measure-Object -Property LoadPercentage -Average).Average, 1)
+    if ($null -eq $CPUUsage) { throw 'CPU load data was unavailable.' }
+}
+catch {
+    $CPUUsage = $null
+    $CollectionErrors += "CPU usage is unavailable: $($_.Exception.Message)"
+}
 
 # Calculate uptime
 $Uptime = (Get-Date) - $OS.LastBootUpTime
@@ -119,10 +127,11 @@ $DiskResults = @(
 )
 $Network = @(Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue | Where-Object { $_.IPAddress -notlike '169.254*' -and $_.IPAddress -ne '127.0.0.1' } | ForEach-Object { [PSCustomObject]@{ interface=$_.InterfaceAlias; address=$_.IPAddress } })
 $Results = [ordered]@{ computer=$Computer.Name; manufacturer=$Computer.Manufacturer; model=$Computer.Model; operating_system=$OS.Caption; os_version=$OS.Version; os_build=$OS.BuildNumber; cpu_model=$CPU.Name; cpu_cores=$CPU.NumberOfCores; logical_processors=$CPU.NumberOfLogicalProcessors; cpu_usage_percent=$CPUUsage; ram_total_bytes=[long]$Computer.TotalPhysicalMemory; ram_used_percent=$RAMUsedPercent; ram_free_gb=$FreeRAM; uptime_seconds=[long]$Uptime.TotalSeconds; current_user=[Environment]::UserName; disks=$DiskResults; network_interfaces=$Network }
-$status = if ($Critical) { 'CRITICAL' } elseif ($Warnings.Count) { 'WARNING' } else { 'OK' }
-Write-ToolkitReport -Path $JsonFile -Module 'system_info' -Status $status -Results $Results -Warnings $Warnings
+$status = if ($CollectionErrors.Count) { 'ERROR' } elseif ($Critical) { 'CRITICAL' } elseif ($Warnings.Count) { 'WARNING' } else { 'OK' }
+Write-ToolkitReport -Path $JsonFile -Module 'system_info' -Status $status -Results $Results -Warnings $Warnings -Errors $CollectionErrors
 
 Write-Host ""
 Write-Host "TXT report saved: $ReportFile" -ForegroundColor Green
 Write-Host "JSON report saved: $JsonFile" -ForegroundColor Green
+if ($status -eq 'ERROR') { exit 2 }
 if ($status -eq 'CRITICAL' -or $status -eq 'WARNING') { exit 1 }

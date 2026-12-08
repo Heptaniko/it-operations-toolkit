@@ -56,14 +56,15 @@ def write(path, module, status, results, warnings=None, errors=None):
 def system(args):
     output, hostname, os_name, kernel, cpu, cores, total_ram, uptime = args
     disks = []
+    errors = []
     try:
         raw = subprocess.check_output(["df", "-B1", "--output=source,size,used,avail,pcent", "-x", "tmpfs", "-x", "devtmpfs"], text=True)
         for line in raw.splitlines()[1:]:
             row = line.split()
             if len(row) >= 5 and row[0].startswith("/dev/"):
-                disks.append({"filesystem": row[0], "total_bytes": int(row[1]), "used_bytes": int(row[2]), "available_bytes": int(row[3]), "used_percent": int(row[4].rstrip("%"))})
-    except (OSError, subprocess.SubprocessError, ValueError):
-        pass
+                disks.append({"drive": row[0], "total_bytes": int(row[1]), "used_bytes": int(row[2]), "free_bytes": int(row[3]), "used_percent": int(row[4].rstrip("%"))})
+    except (OSError, subprocess.SubprocessError, ValueError) as exc:
+        errors.append(f"Storage collection failed: {exc}")
     config = load_config().get("monitoring", {})
     def cpu_sample():
         values = list(map(int, Path("/proc/stat").read_text().splitlines()[0].split()[1:]))
@@ -75,6 +76,7 @@ def system(args):
         cpu_percent = round(100 * (1 - (idle_b - idle_a) / max(1, total_b - total_a)), 1)
     except (OSError, ValueError, IndexError):
         cpu_percent = None
+        errors.append("CPU usage is unavailable: failed to read /proc/stat.")
     ram_total = None
     try:
         for line in Path("/proc/meminfo").read_text().splitlines():
@@ -85,6 +87,7 @@ def system(args):
         ram_percent = round((ram_total - ram_available) * 100 / ram_total, 1) if ram_total else None
     except (OSError, UnboundLocalError):
         ram_percent = None
+        errors.append("Memory usage is unavailable: failed to read /proc/meminfo.")
     thresholds = (("cpu", cpu_percent), ("ram", ram_percent), ("disk", max((d["used_percent"] for d in disks), default=None)))
     warnings = []
     critical = False
@@ -100,20 +103,31 @@ def system(args):
         elif level == "WARNING":
             warnings.append(f"{metric.upper()} usage is {value}% (warning threshold {warning}%).")
     try:
-        network = subprocess.check_output(["ip", "-brief", "address"], text=True).splitlines()
-    except (OSError, subprocess.SubprocessError):
         network = []
+        for line in subprocess.check_output(["ip", "-brief", "address"], text=True).splitlines():
+            fields = line.split()
+            if fields:
+                network.append({"interface": fields[0], "addresses": fields[2:]})
+    except (OSError, subprocess.SubprocessError) as exc:
+        network = []
+        errors.append(f"Network interface collection failed: {exc}")
     try:
         manufacturer = Path("/sys/devices/virtual/dmi/id/sys_vendor").read_text().strip()
         model = Path("/sys/devices/virtual/dmi/id/product_name").read_text().strip()
     except OSError:
         manufacturer, model = None, None
-    write(output, "system_info", "CRITICAL" if critical else ("WARNING" if warnings else "OK"), {
+    try:
+        uptime_seconds = float(Path("/proc/uptime").read_text().split()[0])
+    except (OSError, ValueError, IndexError) as exc:
+        uptime_seconds = None
+        errors.append(f"Uptime collection failed: {exc}")
+    status = "ERROR" if errors else "CRITICAL" if critical else "WARNING" if warnings else "OK"
+    write(output, "system_info", status, {
         "operating_system": os_name, "kernel": kernel, "manufacturer": manufacturer, "model": model,
         "cpu_model": cpu, "cpu_usage_percent": cpu_percent, "logical_processors": int(cores), "current_user": os.environ.get("USER"),
-        "ram_total_bytes": ram_total, "ram_used_percent": ram_percent, "ram_display": total_ram, "uptime": uptime,
+        "ram_total_bytes": ram_total, "ram_used_percent": ram_percent, "uptime_seconds": uptime_seconds,
         "disks": disks, "network_interfaces": network,
-    }, warnings)
+    }, warnings, errors)
 
 
 def services(args):

@@ -84,4 +84,5 @@ echo ""
 echo "TXT report saved: $REPORT_FILE"
 echo "JSON report saved: $JSON_FILE"
 STATUS=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["status"])' "$JSON_FILE") || exit 2
+[[ "$STATUS" == "ERROR" ]] && exit 2
 [[ "$STATUS" == "OK" ]] || exit 1
