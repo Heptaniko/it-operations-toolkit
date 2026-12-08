@@ -88,7 +88,12 @@ with st.expander("System details"):
 
 with st.expander("Recent reports"):
     if reports:
-        st.dataframe([{"Module": r["module"], "Status": r["status"], "Host": r["hostname"], "Platform": r["platform"], "Timestamp (UTC)": r["timestamp"], "File": r["_file"]} for r in reports], use_container_width=True, hide_index=True)
+        columns = ["Module", "Status", "Host", "Platform", "Timestamp (UTC)", "File"]
+        rows = [[r["module"], r["status"], r["hostname"], r["platform"], r["timestamp"], r["_file"]] for r in reports]
+        escape_cell = lambda value: str(value).replace("|", "\\|").replace("<", "&lt;").replace(">", "&gt;").replace("\n", " ")
+        table = ["| " + " | ".join(columns) + " |", "| " + " | ".join("---" for _ in columns) + " |"]
+        table.extend("| " + " | ".join(escape_cell(value) for value in row) + " |" for row in rows)
+        st.markdown("\n".join(table))
     else:
         st.info("Reports will appear here after running the toolkit scripts.")
 

@@ -1,6 +1,7 @@
 # Generated diagnostic reports
 reports/*.txt
 reports/*.json
+reports/*.log
 config/config.json
 logs/
 

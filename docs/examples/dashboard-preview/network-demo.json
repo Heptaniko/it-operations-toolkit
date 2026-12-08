@@ -1,0 +1,16 @@
+{
+  "toolkit": "IT Operations Toolkit",
+  "version": "2.0.0",
+  "hostname": "DEMO-WIN11",
+  "platform": "Windows",
+  "timestamp": "2026-12-08T20:00:00Z",
+  "module": "network_diagnostic",
+  "status": "OK",
+  "results": {
+    "adapters": [ { "name": "Ethernet", "status": "Up" } ],
+    "ip_configuration": [ { "interface": "Ethernet", "ipv4_address": "192.0.2.25", "gateway": "192.0.2.1", "dns_servers": ["192.0.2.53"] } ],
+    "connectivity_tests": { "gateway_reachable": true, "internet_ip_reachable": true, "dns_resolution": true }
+  },
+  "warnings": [],
+  "errors": []
+}

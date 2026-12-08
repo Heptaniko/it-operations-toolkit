@@ -1,127 +1,69 @@
 # IT Operations Toolkit
 
-A cross-platform system administration and troubleshooting toolkit built with PowerShell, Bash and Python 3.
+**A local-first diagnostic toolkit for Windows and Linux.** Collect system health, service state and network connectivity, export consistent JSON/TXT reports, and review the latest results in a Streamlit dashboard.
 
-The project automates common IT support and system administration tasks across Windows and Linux environments, collecting system information, monitoring services and performing network diagnostics.
+The project is designed as a practical portfolio project for IT Support, Junior System Administrator and IT Operations roles. It runs checks on the computer where it is launched; it does not remotely administer devices.
 
-On Linux, Bash scripts collect system data and execute diagnostic checks, while a shared Python module (`generate-json.py`) handles structured JSON report generation.
+## What it does
 
-## Features
+| Module | Windows | Linux | Report data |
+|---|---|---|---|
+| System information | PowerShell and CIM | Bash, `/proc`, `df`, Python | OS, CPU, memory, disks, uptime, user and interfaces |
+| Service check | Windows service state and start mode | systemd state and enablement | Configured services, state and health result |
+| Network diagnostics | Adapter/IP configuration, gateway, DNS and reachability | `ip`, `ping`, `getent` | Interfaces, gateway, DNS and connectivity results |
 
-### Windows — PowerShell
+All JSON reports use the same top-level contract: `toolkit`, `version`, `hostname`, `platform`, `timestamp` (UTC/ISO 8601), `module`, `status`, `results`, `warnings` and `errors`. Measurements include explicit units in their field names. A failed check is recorded in the report rather than silently omitted.
 
-| Module | Description |
-|---|---|
-| System Information | Collects OS, CPU, RAM, storage and uptime information. |
-| Service Checker | Monitors Windows services and classifies their status. |
-| Network Diagnostics | Inspects network adapters, IP configuration, gateway, DNS and connectivity. |
+## Dashboard
 
-### Linux — Bash and Python
+The dashboard reads the real JSON reports generated on this machine. It shows the latest system metrics, module health, warnings and report history. **Run Full Diagnostic** launches the three native collectors and refreshes the data; no sample metrics are substituted for missing reports.
 
-| Module | Description |
-|---|---|
-| System Information | Collects OS, kernel, CPU, RAM, storage and uptime information. |
-| Service Checker | Checks systemd services and their startup configuration. |
-| Network Diagnostics | Inspects interfaces, gateway, DNS and network connectivity. |
+To preview the interface without collecting local device information, point it at the anonymized sample reports:
 
-Linux scripts use a shared Python module to generate JSON reports, avoiding duplicated JSON-generation logic.
-
-## Screenshots
-
-### Windows
-
-**System Information**
-
-![Windows System Information](docs/screenshots/windows-system-info.png)
-
-**Service Checker**
-
-![Windows Service Checker](docs/screenshots/windows-service-check.png)
-
-**Network Diagnostics**
-
-![Windows Network Diagnostics](docs/screenshots/windows-network-diagnostic.png)
-
-### Linux
-
-**System Information**
-
-![Linux System Information](docs/screenshots/linux-system-info.png)
-
-**Service Checker**
-
-![Linux Service Checker](docs/screenshots/linux-service-check.png)
-
-**Network Diagnostics**
-
-![Linux Network Diagnostics](docs/screenshots/linux-network-diagnostic.png)
-
-## Technologies
-
-- PowerShell 5.1+
-- Bash
-- Python 3
-- Windows CIM
-- systemd
-- Linux networking utilities (`ip`, `ping`, `getent`)
-- Git and GitHub
-
-## Project Structure
-
-```text
-it-operations-toolkit/
-├── windows/
-│   ├── system-info.ps1
-│   ├── service-check.ps1
-│   └── network-diagnostic.ps1
-├── linux/
-│   ├── system-info.sh
-│   ├── service-check.sh
-│   ├── network-diagnostic.sh
-│   └── generate-json.py
-├── docs/
-│   ├── examples/
-│   │   ├── system-report.txt
-│   │   ├── system-report.json
-│   │   ├── service-report.txt
-│   │   ├── service-report.json
-│   │   ├── network-report.txt
-│   │   └── network-report.json
-│   └── screenshots/
-├── reports/
-├── LICENSE
-├── README.md
-└── .gitignore
+```powershell
+$env:ITOT_REPORTS = "docs/examples/dashboard-preview"
+python -m streamlit run dashboard/app.py
 ```
+
+![IT Operations Toolkit dashboard](docs/screenshots/dashboard-overview.jpg)
+
+The screenshot uses fictional, anonymized preview reports from [`docs/examples/dashboard-preview`](docs/examples/dashboard-preview/).
 
 ## Requirements
 
-### Windows
+- Windows 10/11 with Windows PowerShell 5.1+ and Python 3.10+.
+- Linux with Bash, Python 3.10+, `systemd`, `iproute2`, `iputils-ping`, `getent` and `df`.
+- Python dependency for the dashboard: Streamlit. The unit tests use Python's standard library.
 
-- Windows PowerShell 5.1 or later.
-- Network cmdlets available in the Windows environment.
+Some system details depend on OS support and permissions. ICMP may be blocked by local or remote firewalls; a failed ping is reported as a warning and does not prove that every application protocol is unavailable.
 
-### Linux
+## Quick start
 
-- Bash
-- Python 3
-- systemd
-- iproute2
-- iputils-ping
-- Standard Linux utilities
-
-## Usage
-
-Clone the repository:
+Clone the repository and enter it:
 
 ```bash
 git clone https://github.com/Heptaniko/it-operations-toolkit.git
 cd it-operations-toolkit
 ```
 
-### Windows
+Create your local configuration (optional; the example is used by default):
 
-Run from PowerShell:
+```bash
+cp config/config.example.json config/config.json
+```
+
+In Windows PowerShell, use `Copy-Item config/config.example.json config/config.json` instead.
+
+Install the dashboard and launch it:
+
+```bash
+python -m pip install -r requirements.txt
+python -m streamlit run dashboard/app.py
+```
+
+You can also run collectors directly.
+
+### Windows PowerShell
 
 ```powershell
 .\windows\system-info.ps1
@@ -131,112 +73,69 @@ Run from PowerShell:
 
 ### Linux
 
-Run from a Linux terminal:
-
 ```bash
 bash linux/system-info.sh
 bash linux/service-check.sh
 bash linux/network-diagnostic.sh
 ```
 
-## Output
+The dashboard invokes only the collectors for its current operating system. On Windows it uses `powershell`; on Linux it uses Bash.
 
-Each script generates two reports:
+## Configuration
 
-- **TXT:** Human-readable diagnostic report.
-- **JSON:** Structured data for further processing or integration.
+Copy `config/config.example.json` to `config/config.json` and change thresholds, network targets, service lists or report output directory. The private config file is ignored by Git. Linux also accepts an alternate config path through `ITOT_CONFIG`.
 
-On Linux, the Bash scripts collect diagnostic information and pass the required data to `linux/generate-json.py`, which generates the JSON reports.
+`config/config.example.json` is the shared configuration contract. Both collectors validate the same required sections and threshold rules (`0 <= warning < critical <= 100`); Python unit tests and the Windows config test cover valid and invalid examples.
 
-Generated reports are stored in the `reports/` directory and excluded from version control to avoid publishing machine-specific information.
+Thresholds are percentages. For example, `ram_warning: 80` and `ram_critical: 90` report warning at 80% and critical at 90%. The service checker reports an auto-start service that is stopped as a warning, while a manually started or disabled service is informational. Review the configured service list for your environment to avoid false positives.
 
-### Sample TXT Output
+## Reports and exit codes
 
-Example output from the Linux Service Checker:
+Reports are written to the configured output directory (`reports/` by default). Each collector creates a human-readable `.txt` report and a machine-readable `.json` report. Reports contain host-specific diagnostic information and are excluded from version control.
 
-```text
-LINUX SERVICE DIAGNOSTICS
+| Exit code | Meaning |
+|---:|---|
+| 0 | Checks completed without warnings |
+| 1 | Checks completed and found a warning or critical condition |
+| 2 | Collection or report generation failed |
+| 3 | Configuration could not be read |
 
-SERVICE                STATUS       START MODE      RESULT
-ssh                    Not Found    Unknown         UNKNOWN
-cron                   active       enabled         OK
-systemd-resolved       active       enabled         OK
-```
+## Quality checks
 
-This example demonstrates how the toolkit identifies service availability and classifies diagnostic results.
-
-## Sample Reports
-
-The following anonymized sample reports demonstrate the output generated by the toolkit.
-
-All examples use fictional data and are provided for demonstration purposes.
-
-| Module | TXT Report | JSON Report |
-|---|---|---|
-| System Information | [View TXT](docs/examples/system-report.txt) | [View JSON](docs/examples/system-report.json) |
-| Service Checker | [View TXT](docs/examples/service-report.txt) | [View JSON](docs/examples/service-report.json) |
-| Network Diagnostics | [View TXT](docs/examples/network-report.txt) | [View JSON](docs/examples/network-report.json) |
-
-## Validation
-
-### Bash syntax validation
-
-Run in a Linux terminal:
+Run the standard-library unit test suite:
 
 ```bash
-bash -n linux/*.sh
+python -m unittest discover -s tests -v
 ```
 
-### Python syntax validation
-
-Run in a Linux terminal:
-
-```bash
-python3 -m py_compile linux/generate-json.py
-```
-
-### PowerShell syntax validation
-
-Run in PowerShell from the project root directory:
+On Windows, run the PowerShell config and report contract check with:
 
 ```powershell
-$files = Get-ChildItem .\windows\*.ps1
-
-foreach ($file in $files) {
-    $tokens = $null
-    $errors = $null
-
-    [System.Management.Automation.Language.Parser]::ParseFile(
-        $file.FullName,
-        [ref]$tokens,
-        [ref]$errors
-    ) > $null
-
-    if ($errors.Count -eq 0) {
-        Write-Output "OK: $($file.Name)"
-    }
-    else {
-        $errors
-    }
-}
+pwsh -NoProfile -File .\tests\test_windows_config.ps1
 ```
 
-## Project Goals
+GitHub Actions runs unit tests, syntax checks and the native collectors on Ubuntu and Windows for each push and pull request. The workflow validates the JSON contract of the generated reports on both platforms.
 
-This project was developed to practise and demonstrate:
+## Repository layout
 
-- Cross-platform system administration.
-- Windows and Linux troubleshooting.
-- Service monitoring.
-- Network diagnostics.
-- Shell scripting and automation.
-- Python-based JSON generation.
-- Git version control.
+```text
+windows/                 PowerShell collectors and shared report writer
+linux/                   Bash collectors and shared JSON report generator
+config/                  Example configuration
+dashboard/               Streamlit UI and report reader
+tests/                   Automated tests
+.github/workflows/       Cross-platform CI
+docs/examples/           Anonymized sample reports
+docs/screenshots/        Dashboard and CLI screenshots
+```
+
+## Roadmap
+
+- Add deeper TCP and packet-loss diagnostics.
+- Add event log, process and software inventory modules.
+- Improve test coverage of collectors with safe mocked system commands.
+- Consider multi-device inventory only after local collection and report contracts are stable.
 
 ## License
 
-This project is licensed under the MIT License. See the [LICENSE](LICENSE) file for details.
-
-## Disclaimer
-
-This toolkit is intended for educational and diagnostic purposes. Results may vary depending on the operating system, permissions, network configuration and virtualized environments such as WSL2.
+MIT. See [LICENSE](LICENSE).

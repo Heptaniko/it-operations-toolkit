@@ -1,0 +1,18 @@
+{
+  "toolkit": "IT Operations Toolkit",
+  "version": "2.0.0",
+  "hostname": "DEMO-WIN11",
+  "platform": "Windows",
+  "timestamp": "2026-12-08T20:00:00Z",
+  "module": "service_check",
+  "status": "OK",
+  "results": {
+    "services": [
+      { "name": "Windows Update", "state": "Running", "start_mode": "Manual", "result": "OK" },
+      { "name": "DNS Client", "state": "Running", "start_mode": "Auto", "result": "OK" },
+      { "name": "Event Log", "state": "Running", "start_mode": "Auto", "result": "OK" }
+    ]
+  },
+  "warnings": [],
+  "errors": []
+}

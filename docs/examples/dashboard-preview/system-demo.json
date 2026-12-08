@@ -1,0 +1,23 @@
+{
+  "toolkit": "IT Operations Toolkit",
+  "version": "2.0.0",
+  "hostname": "DEMO-WIN11",
+  "platform": "Windows",
+  "timestamp": "2026-12-08T20:00:00Z",
+  "module": "system_info",
+  "status": "WARNING",
+  "results": {
+    "computer": "DEMO-WIN11",
+    "operating_system": "Windows 11 Pro",
+    "cpu_model": "Example 8-Core CPU",
+    "cpu_usage_percent": 24,
+    "ram_used_percent": 68,
+    "disks": [
+      { "drive": "C:", "total_bytes": 500000000000, "used_bytes": 435000000000, "free_bytes": 65000000000, "used_percent": 87 }
+    ],
+    "uptime_seconds": 172800,
+    "current_user": "demo-user"
+  },
+  "warnings": ["C: usage is 87% (warning threshold 80%)."],
+  "errors": []
+}
