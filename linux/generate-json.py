@@ -18,7 +18,7 @@ from config.settings import load_config, threshold_status  # noqa: E402
 def make_report(module, status, results, warnings=None, errors=None):
     return {
         "toolkit": "IT Operations Toolkit",
-        "version": "2.0.0",
+        "version": "2.0.1",
         "hostname": socket.gethostname(),
         "platform": "Linux",
         "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),

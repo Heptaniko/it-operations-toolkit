@@ -1,5 +1,5 @@
 {
-  "toolkit": { "name": "IT Operations Toolkit", "version": "2.0.0" },
+  "toolkit": { "name": "IT Operations Toolkit", "version": "2.0.1" },
   "monitoring": {
     "cpu_warning": 80,
     "cpu_critical": 95,

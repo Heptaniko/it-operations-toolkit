@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.0.1] - 2026-12-08
+
+### Fixed
+
+- Corrected dashboard lint findings and the Linux network collector shebang.
+- Confirmed native collectors, report contracts and quality checks pass on Ubuntu and Windows.
+
 ## [2.0.0] - 2026-12-08
 
 ### Added

@@ -16,7 +16,7 @@ _GENERATOR_SPEC.loader.exec_module(GENERATOR)
 
 
 def report(timestamp="2026-12-08T20:00:00Z", module="system_info"):
-    return {"toolkit": "IT Operations Toolkit", "version": "2.0.0", "hostname": "TEST", "platform": "Linux", "timestamp": timestamp, "module": module, "status": "OK", "results": {}, "warnings": [], "errors": []}
+    return {"toolkit": "IT Operations Toolkit", "version": "2.0.1", "hostname": "TEST", "platform": "Linux", "timestamp": timestamp, "module": module, "status": "OK", "results": {}, "warnings": [], "errors": []}
 
 
 class DashboardDataTests(unittest.TestCase):
