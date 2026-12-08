@@ -37,16 +37,22 @@ catch {
 $Gateway = $IPConfiguration.IPv4DefaultGateway.NextHop |
     Select-Object -First 1
 
-$TimeoutSeconds = [math]::Max(1, [math]::Ceiling([double]$Config.network.timeout_ms / 1000))
+function Test-ToolkitPing {
+    param([Parameter(Mandatory)][string]$Target, [Parameter(Mandatory)][int]$TimeoutMilliseconds)
+    $ping = New-Object System.Net.NetworkInformation.Ping
+    try { return $ping.Send($Target, $TimeoutMilliseconds).Status -eq [System.Net.NetworkInformation.IPStatus]::Success }
+    catch { return $false }
+    finally { $ping.Dispose() }
+}
 $GatewayTest = $false
 
 if ($Gateway) {
-    $GatewayTest = [bool](Test-Connection -ComputerName $Gateway -Count 1 -Quiet -TimeoutSeconds $TimeoutSeconds -ErrorAction SilentlyContinue)
+    $GatewayTest = Test-ToolkitPing -Target ([string]$Gateway) -TimeoutMilliseconds ([int]$Config.network.timeout_ms)
 }
 
 $InternetResults = @(
     foreach ($InternetTarget in $Config.network.targets) {
-        [PSCustomObject]@{ target=[string]$InternetTarget; reachable=[bool](Test-Connection -ComputerName ([string]$InternetTarget) -Count 1 -Quiet -TimeoutSeconds $TimeoutSeconds -ErrorAction SilentlyContinue) }
+        [PSCustomObject]@{ target=[string]$InternetTarget; reachable=[bool](Test-ToolkitPing -Target ([string]$InternetTarget) -TimeoutMilliseconds ([int]$Config.network.timeout_ms)) }
     }
 )
 $InternetTest = [bool](@($InternetResults | Where-Object reachable).Count)
@@ -146,7 +152,7 @@ $NetworkResults = [ordered]@{
 }
 $Warnings = @()
 if (-not $GatewayTest) { $Warnings += 'Default gateway did not respond to ICMP.' }
-if (-not $InternetTest) { $Warnings += "Internet target $InternetTarget did not respond to ICMP." }
+if (-not $InternetTest) { $Warnings += 'No configured internet target responded to ICMP.' }
 if (-not $DNSTest) { $Warnings += "DNS lookup failed for $($Config.network.dns_test)." }
 $Status = if ($Warnings.Count) { 'WARNING' } else { 'OK' }
 Write-ToolkitReport -Path $JsonFile -Module 'network_diagnostic' -Status $Status -Results $NetworkResults -Warnings $Warnings
