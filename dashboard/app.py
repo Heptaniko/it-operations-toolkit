@@ -1,5 +1,6 @@
 """Streamlit dashboard that reads generated reports from this machine."""
 
+import json
 import os
 import subprocess
 import sys
@@ -9,7 +10,7 @@ import streamlit as st
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from dashboard.data import latest_by_module, load_reports, overview_metrics
+from dashboard.data import latest_by_module, load_reports, overview_metrics  # noqa: E402
 
 if os.environ.get("ITOT_REPORTS"):
     REPORT_DIR = Path(os.environ["ITOT_REPORTS"])
@@ -18,7 +19,6 @@ else:
     if not config_path.exists():
         config_path = ROOT / "config" / "config.example.json"
     try:
-        import json
         output_dir = json.loads(config_path.read_text(encoding="utf-8"))["reports"]["output_directory"]
         REPORT_DIR = Path(output_dir)
         if not REPORT_DIR.is_absolute():
