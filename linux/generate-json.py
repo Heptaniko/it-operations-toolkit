@@ -12,7 +12,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from config.settings import load_config, threshold_status
+from config.settings import load_config, threshold_status  # noqa: E402
 
 
 def make_report(module, status, results, warnings=None, errors=None):
