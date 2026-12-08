@@ -1,0 +1,22 @@
+# Changelog
+
+## [2.0.0] - 2026-12-08
+
+### Added
+
+- Local Streamlit dashboard for the latest system, service and network reports, with a full-diagnostic action.
+- Shared JSON report envelope across Windows and Linux with UTC timestamps, status, warnings and errors.
+- Configurable CPU, memory and disk thresholds, network targets, service lists and report output folder.
+- Structured JSON Lines logging to `logs/toolkit.log` with UTC timestamp, module, severity, message and exception details.
+- Automated Python tests and PowerShell contract checks, plus GitHub Actions jobs that run native collectors on Ubuntu and Windows.
+- Anonymized preview reports and a real dashboard screenshot.
+
+### Changed
+
+- Normalized Bash scripts to LF and added `.gitattributes` to preserve Linux line endings.
+- Standardized collector exit codes and error reports.
+- Reworked the README with setup, configuration, dashboard preview and quality-check instructions.
+
+### Scope
+
+- This release runs diagnostics locally on one machine. Remote fleet management, a central API/database, and additional event-log, process and software-inventory modules remain future work.

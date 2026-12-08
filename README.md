@@ -1,5 +1,9 @@
 # IT Operations Toolkit
 
+[![Quality checks](https://github.com/Heptaniko/it-operations-toolkit/actions/workflows/quality.yml/badge.svg?branch=master)](https://github.com/Heptaniko/it-operations-toolkit/actions/workflows/quality.yml)
+
+Current version: **2.0.0**. See [CHANGELOG](CHANGELOG.md) for release notes.
+
 **A local-first diagnostic toolkit for Windows and Linux.** Collect system health, service state and network connectivity, export consistent JSON/TXT reports, and review the latest results in a Streamlit dashboard.
 
 The project is designed as a practical portfolio project for IT Support, Junior System Administrator and IT Operations roles. It runs checks on the computer where it is launched; it does not remotely administer devices.
