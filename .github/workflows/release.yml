@@ -2,6 +2,8 @@ name: Publish release
 
 on:
   push:
+    branches:
+      - master
     tags:
       - 'v*'
 
@@ -12,7 +14,24 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
+      - name: Check out repository and tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Create GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --title "$GITHUB_REF_NAME" --generate-notes
+        run: |
+          tag="$GITHUB_REF_NAME"
+          if [ "$GITHUB_REF_TYPE" = "branch" ]; then
+            tag="$(git tag --list 'v*' --sort=-version:refname | head -n 1)"
+          fi
+          if [ -z "$tag" ]; then
+            echo "No version tag found; nothing to publish."
+            exit 0
+          fi
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release $tag already exists."
+            exit 0
+          fi
+          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --notes-file CHANGELOG.md
