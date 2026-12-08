@@ -22,10 +22,14 @@ REPORT_FILE="$REPORT_DIRECTORY/network-report_$TIMESTAMP.txt"
 JSON_FILE="$REPORT_DIRECTORY/network-report_$TIMESTAMP.json"
 
 # Collect network information
-mapfile -t NETWORK_CONFIG < <(python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))["network"]; print(c["targets"][0]); print(c["dns_test"]); print(int(c["timeout_ms"])//1000)' "$CONFIG_FILE") || exit 3
-INTERNET_TARGET="${NETWORK_CONFIG[0]}"
-DNS_TARGET="${NETWORK_CONFIG[1]}"
-TIMEOUT="${NETWORK_CONFIG[2]}"
+mapfile -t NETWORK_CONFIG < <(python3 -c 'import json,sys; c=json.load(open(sys.argv[1]))["network"]; print("\n".join(c["targets"])); print("--DNS--"+c["dns_test"]); print("--TIMEOUT--"+str(c["timeout_ms"]))' "$CONFIG_FILE") || exit 3
+TARGETS=()
+for value in "${NETWORK_CONFIG[@]}"; do
+    [[ "$value" == --DNS--* ]] && { DNS_TARGET="${value#--DNS--}"; continue; }
+    [[ "$value" == --TIMEOUT--* ]] && { TIMEOUT_MS="${value#--TIMEOUT--}"; continue; }
+    TARGETS+=("$value")
+done
+TIMEOUT=$(awk -v ms="$TIMEOUT_MS" 'BEGIN { printf "%.3f", ms / 1000 }')
 INTERFACES=$(ip -brief address)
 GATEWAY=$(ip route | awk '$1 == "default" {print $3; exit}')
 DNS_SERVERS=$(awk '/^nameserver/ {print $2}' /etc/resolv.conf)
@@ -38,11 +42,13 @@ if [[ -n "$GATEWAY" ]] && ping -c 2 -W "$TIMEOUT" "$GATEWAY" >/dev/null 2>&1; th
 fi
 
 # Test internet connectivity
+INTERNET_RESULTS=()
 INTERNET_TEST="false"
-
-if ping -c 2 -W "$TIMEOUT" "$INTERNET_TARGET" >/dev/null 2>&1; then
-    INTERNET_TEST="true"
-fi
+for INTERNET_TARGET in "${TARGETS[@]}"; do
+    RESULT="false"
+    if ping -c 1 -W "$TIMEOUT" "$INTERNET_TARGET" >/dev/null 2>&1; then RESULT="true"; INTERNET_TEST="true"; fi
+    INTERNET_RESULTS+=("$INTERNET_TARGET=$RESULT")
+done
 
 # Test DNS resolution
 DNS_TEST="false"
@@ -70,7 +76,7 @@ ${DNS_SERVERS:-Not found}
 
 [CONNECTIVITY TESTS]
 Gateway reachable: $GATEWAY_TEST
-Internet IP reachable: $INTERNET_TEST
+Internet targets: ${INTERNET_RESULTS[*]}
 DNS resolution: $DNS_TEST
 
 ==========================================
@@ -90,7 +96,8 @@ python3 "$SCRIPT_DIRECTORY/generate-json.py" \
     "$GATEWAY" \
     "$GATEWAY_TEST" \
     "$INTERNET_TEST" \
-    "$DNS_TEST"
+    "$DNS_TEST" \
+    "${INTERNET_RESULTS[@]}"
 GENERATOR_STATUS=$?
 if [[ $GENERATOR_STATUS -ne 0 ]]; then [[ $GENERATOR_STATUS -eq 3 ]] && exit 3 || exit 2; fi
 

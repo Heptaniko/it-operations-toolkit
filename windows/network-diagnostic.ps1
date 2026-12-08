@@ -37,14 +37,19 @@ catch {
 $Gateway = $IPConfiguration.IPv4DefaultGateway.NextHop |
     Select-Object -First 1
 
+$TimeoutSeconds = [math]::Max(1, [math]::Ceiling([double]$Config.network.timeout_ms / 1000))
 $GatewayTest = $false
 
 if ($Gateway) {
-    $GatewayTest = [bool](Test-Connection -ComputerName $Gateway -Count 2 -Quiet -ErrorAction SilentlyContinue)
+    $GatewayTest = [bool](Test-Connection -ComputerName $Gateway -Count 1 -Quiet -TimeoutSeconds $TimeoutSeconds -ErrorAction SilentlyContinue)
 }
 
-$InternetTarget = [string]$Config.network.targets[0]
-$InternetTest = [bool](Test-Connection -ComputerName $InternetTarget -Count 2 -Quiet -ErrorAction SilentlyContinue)
+$InternetResults = @(
+    foreach ($InternetTarget in $Config.network.targets) {
+        [PSCustomObject]@{ target=[string]$InternetTarget; reachable=[bool](Test-Connection -ComputerName ([string]$InternetTarget) -Count 1 -Quiet -TimeoutSeconds $TimeoutSeconds -ErrorAction SilentlyContinue) }
+    }
+)
+$InternetTest = [bool](@($InternetResults | Where-Object reachable).Count)
 
 $DNSTest = $false
 
@@ -135,6 +140,7 @@ $NetworkResults = [ordered]@{
     connectivity_tests = [PSCustomObject]@{
         gateway_reachable = [bool]$GatewayTest
         internet_ip_reachable = [bool]$InternetTest
+        internet_targets = $InternetResults
         dns_resolution = [bool]$DNSTest
     }
 }

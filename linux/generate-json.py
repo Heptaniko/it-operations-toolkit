@@ -129,7 +129,7 @@ def services(args):
 
 
 def network(args):
-    output, gateway, gateway_test, internet_test, dns_test = args
+    output, gateway, gateway_test, internet_test, dns_test, *target_results = args
     try:
         interfaces = [line.split() for line in subprocess.check_output(["ip", "-brief", "address"], text=True).splitlines()]
     except (OSError, subprocess.SubprocessError):
@@ -139,8 +139,9 @@ def network(args):
     except OSError:
         dns_servers = []
     checks = {"gateway_reachable": gateway_test == "true", "internet_ip_reachable": internet_test == "true", "dns_resolution": dns_test == "true"}
+    internet_targets = [{"target": item.rsplit("=", 1)[0], "reachable": item.rsplit("=", 1)[1] == "true"} for item in target_results]
     failed = [name for name, passed in checks.items() if not passed]
-    write(output, "network_diagnostic", "WARNING" if failed else "OK", {"default_gateway": gateway or None, "dns_servers": dns_servers, "interfaces": interfaces, "connectivity_tests": checks}, [f"Check failed: {name}" for name in failed])
+    write(output, "network_diagnostic", "WARNING" if failed else "OK", {"default_gateway": gateway or None, "dns_servers": dns_servers, "interfaces": interfaces, "internet_targets": internet_targets, "connectivity_tests": checks}, [f"Check failed: {name}" for name in failed])
 
 
 def main():
