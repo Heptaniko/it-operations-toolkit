@@ -41,6 +41,42 @@ python -m streamlit run dashboard/app.py
 
 The screenshot uses fictional, anonymized preview reports from [`docs/examples/dashboard-preview`](docs/examples/dashboard-preview/).
 
+## Platform screenshots
+
+These screenshots show the native collector output. Example host and service data are anonymized.
+
+### Windows
+
+| System information | Service check | Network diagnostics |
+|---|---|---|
+| ![Windows system information report](docs/screenshots/windows-system-info.png) | ![Windows service check report](docs/screenshots/windows-service-check.png) | ![Windows network diagnostics report](docs/screenshots/windows-network-diagnostic.png) |
+
+### Linux
+
+| System information | Service check | Network diagnostics |
+|---|---|---|
+| ![Linux system information report](docs/screenshots/linux-system-info.png) | ![Linux service check report](docs/screenshots/linux-service-check.png) | ![Linux network diagnostics report](docs/screenshots/linux-network-diagnostic.png) |
+
+## Architecture
+
+Windows uses native PowerShell collectors; Linux uses Bash collectors and a shared Python report writer. Both produce the same JSON contract for the local Streamlit dashboard. The dashboard can also launch the native collectors for its current operating system.
+
+```mermaid
+flowchart LR
+    Config[Shared example configuration] --> Win[Windows PowerShell collectors]
+    Config --> Linux[Linux Bash collectors]
+    Linux --> Writer[Python JSON report writer]
+    Win --> Reports[TXT and JSON reports]
+    Writer --> Reports
+    Reports --> Dashboard[Local Streamlit dashboard]
+    Dashboard -->|Run diagnostics| Win
+    Dashboard -->|Run diagnostics| Linux
+    CI[GitHub Actions] --> Win
+    CI --> Linux
+```
+
+See [the architecture notes](docs/architecture.md) for the report contract, status semantics and implementation details.
+
 ## Requirements
 
 - Windows 10/11 with Windows PowerShell 5.1+ and Python 3.10+.
@@ -68,12 +104,14 @@ cp config/config.example.json config/config.json
 
 In Windows PowerShell, use `Copy-Item config/config.example.json config/config.json` instead.
 
-Install the dashboard and launch it:
+Install Streamlit and launch the dashboard:
 
 ```bash
 python -m pip install -r requirements.txt
 python -m streamlit run dashboard/app.py
 ```
+
+`requirements.txt` installs the supported Streamlit version (`streamlit>=1.40,<2`). If you already manage dependencies in a virtual environment, you can install it directly with `python -m pip install "streamlit>=1.40,<2"`.
 
 You can also run collectors directly.
 
@@ -122,7 +160,8 @@ Install the development tools, then run tests and static checks:
 
 ```sh
 python -m pip install -r requirements-dev.txt
-pytest -q
+python -m pytest -q
+python -m unittest discover -s tests -v
 ruff check config dashboard linux tests
 ```
 
