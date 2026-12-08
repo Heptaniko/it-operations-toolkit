@@ -1,0 +1,56 @@
+name: Quality checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  checks:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+      - name: Unit tests
+        run: python -m unittest discover -s tests -v
+      - name: Python syntax
+        run: python -m compileall -q linux dashboard
+      - name: Bash syntax
+        if: runner.os == 'Linux'
+        run: bash -n linux/*.sh
+      - name: Run Linux collectors and validate report contract
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set +e
+          for script in linux/system-info.sh linux/service-check.sh linux/network-diagnostic.sh; do
+            bash "$script"
+            code=$?
+            if [ "$code" -gt 1 ]; then exit "$code"; fi
+          done
+          set -e
+          python tests/validate_reports.py --platform Linux
+      - name: PowerShell syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $files = Get-ChildItem windows/*.ps1
+          foreach ($file in $files) {
+            $tokens = $null; $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) > $null
+            if ($errors.Count) { $errors; exit 1 }
+          }
+      - name: Run Windows collectors and validate report contract
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          foreach ($name in @('system-info', 'service-check', 'network-diagnostic')) {
+            & powershell.exe -NoProfile -ExecutionPolicy Bypass -File "windows/$name.ps1"
+            if ($LASTEXITCODE -gt 1) { throw "$name failed with exit code $LASTEXITCODE" }
+          }
+          python tests/validate_reports.py --platform Windows
