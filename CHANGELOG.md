@@ -20,3 +20,13 @@
 ### Scope
 
 - This release runs diagnostics locally on one machine. Remote fleet management, a central API/database, and additional event-log, process and software-inventory modules remain future work.
+
+## [1.0.0] - 2026-11-29
+
+### Initial release
+
+- First version of IT Operations Toolkit, created as a cross-platform system administration and troubleshooting project.
+- Native Windows collectors written in PowerShell for system information, service checks and network diagnostics.
+- Linux collectors written in Bash for the same three diagnostic areas, with a shared Python utility for JSON report generation.
+- Human-readable TXT and structured JSON reports, with anonymized examples and screenshots in the documentation.
+- Setup, requirements, project structure and validation instructions in the README.

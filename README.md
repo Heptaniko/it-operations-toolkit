@@ -4,6 +4,11 @@
 
 Current version: **2.0.0**. See [CHANGELOG](CHANGELOG.md) for release notes.
 
+## Version history
+
+- **1.0.0 — 2026-11-29:** the original version of the project. It provided three native diagnostic collectors for Windows (PowerShell) and Linux (Bash), TXT and JSON reports, and documentation with anonymized examples and screenshots. Linux JSON generation used a shared Python utility.
+- **2.0.0 — 2026-12-08:** added the local dashboard, a shared report contract and configuration, structured logs, automated tests and cross-platform CI. See the [full changelog](CHANGELOG.md).
+
 **A local-first diagnostic toolkit for Windows and Linux.** Collect system health, service state and network connectivity, export consistent JSON/TXT reports, and review the latest results in a Streamlit dashboard.
 
 The project is designed as a practical portfolio project for IT Support, Junior System Administrator and IT Operations roles. It runs checks on the computer where it is launched; it does not remotely administer devices.

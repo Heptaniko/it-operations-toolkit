@@ -31,7 +31,8 @@ jobs:
             exit 0
           fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            echo "Release $tag already exists."
-            exit 0
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file CHANGELOG.md
+            echo "Updated notes for release $tag."
+          else
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --notes-file CHANGELOG.md
           fi
-          gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --notes-file CHANGELOG.md
