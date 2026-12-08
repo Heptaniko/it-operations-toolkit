@@ -26,6 +26,10 @@ try {
     foreach ($field in @('toolkit','version','hostname','platform','timestamp','module','status','results','warnings','errors')) {
         if ($null -eq $report.PSObject.Properties[$field]) { throw "Missing common report field: $field" }
     }
+    $errorReportPath = Join-Path $tempRoot 'error-report.json'
+    Write-ToolkitReport -Path $errorReportPath -Module 'network_diagnostic' -Status 'ERROR' -Results @{} -Errors @('Simulated collection failure')
+    $errorReport = Get-Content -Raw $errorReportPath | ConvertFrom-Json
+    if ($errorReport.status -ne 'ERROR' -or $errorReport.errors.Count -ne 1) { throw 'Error reports must preserve the shared schema.' }
     Write-Output 'Windows config contract and report generation: OK'
 }
 finally {

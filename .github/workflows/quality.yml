@@ -45,6 +45,10 @@ jobs:
             [System.Management.Automation.Language.Parser]::ParseFile($file.FullName, [ref]$tokens, [ref]$errors) > $null
             if ($errors.Count) { $errors; exit 1 }
           }
+      - name: Windows config contract tests
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./tests/test_windows_config.ps1
       - name: Run Windows collectors and validate report contract
         if: runner.os == 'Windows'
         shell: pwsh

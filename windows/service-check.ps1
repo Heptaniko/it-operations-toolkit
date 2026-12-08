@@ -96,9 +96,10 @@ $Report | Out-File -FilePath $ReportFile -Encoding utf8
 # Generate JSON report
 $JsonFile = Join-Path $ReportDirectory "service-report_$Timestamp.json"
 
-$Warnings = @($Results | Where-Object { $_.Result -in @('WARNING','UNKNOWN','ERROR') } | ForEach-Object { "Service '$($_.Name)' status: $($_.Status); result: $($_.Result)." })
+$Warnings = @($Results | Where-Object { $_.Result -in @('WARNING','UNKNOWN') } | ForEach-Object { "Service '$($_.Name)' status: $($_.Status); result: $($_.Result)." })
+$Errors = @($Results | Where-Object Result -eq 'ERROR' | ForEach-Object { "Service '$($_.Name)' query failed." })
 $Status = if (@($Results | Where-Object Result -eq 'ERROR').Count) { 'ERROR' } elseif (@($Results | Where-Object Result -eq 'WARNING').Count) { 'WARNING' } elseif (@($Results | Where-Object Result -eq 'UNKNOWN').Count) { 'WARNING' } else { 'OK' }
-Write-ToolkitReport -Path $JsonFile -Module 'service_check' -Status $Status -Results @{ services=@($Results | ForEach-Object { [PSCustomObject]@{ name=$_.Name; state=$_.Status; start_mode=$_.StartMode; result=$_.Result } }) } -Warnings $Warnings
+Write-ToolkitReport -Path $JsonFile -Module 'service_check' -Status $Status -Results @{ services=@($Results | ForEach-Object { [PSCustomObject]@{ name=$_.Name; state=$_.Status; start_mode=$_.StartMode; result=$_.Result } }) } -Warnings $Warnings -Errors $Errors
 
 Write-Host ""
 Write-Host "TXT report saved: $ReportFile" -ForegroundColor Green

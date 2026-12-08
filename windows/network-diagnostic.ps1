@@ -16,6 +16,7 @@ if (!(Test-Path $ReportDirectory)) {
 
 $Timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
 $ReportFile = Join-Path $ReportDirectory "network-report_$Timestamp.txt"
+$JsonFile = Join-Path $ReportDirectory "network-report_$Timestamp.json"
 
 # Collect network configuration
 try {
@@ -26,8 +27,10 @@ try {
         Where-Object { $_.Status -eq "Up" }
 }
 catch {
+    $message = "Failed to collect network configuration: $($_.Exception.Message)"
+    try { Write-ToolkitReport -Path $JsonFile -Module 'network_diagnostic' -Status 'ERROR' -Results @{} -Errors @($message) } catch { }
     Write-Error "Failed to collect network configuration: $($_.Exception.Message)"
-    exit 1
+    exit 2
 }
 
 # Connectivity tests
@@ -107,8 +110,6 @@ Write-Host $Report
 $Report | Out-File -FilePath $ReportFile -Encoding utf8
 
 # Generate structured JSON report
-$JsonFile = Join-Path $ReportDirectory "network-report_$Timestamp.json"
-
 $NetworkResults = [ordered]@{
     adapters = @(
         foreach ($Adapter in $NetworkAdapters) {

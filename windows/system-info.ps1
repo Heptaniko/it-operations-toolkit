@@ -18,6 +18,7 @@ if (!(Test-Path $ReportDirectory)) {
 # Generate timestamp
 $Timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
 $ReportFile = Join-Path $ReportDirectory "system-report_$Timestamp.txt"
+$JsonFile = Join-Path $ReportDirectory "system-report_$Timestamp.json"
 
 # Collect system information
 try {
@@ -27,8 +28,10 @@ try {
     $Disks = Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" -ErrorAction Stop
 }
 catch {
+    $message = "Failed to collect system information: $($_.Exception.Message)"
+    try { Write-ToolkitReport -Path $JsonFile -Module 'system_info' -Status 'ERROR' -Results @{} -Errors @($message) } catch { }
     Write-Error "Failed to collect system information: $($_.Exception.Message)"
-    exit 1
+    exit 2
 }
 
 # Calculate memory
@@ -100,7 +103,6 @@ Write-Host $Report
 $Report | Out-File -FilePath $ReportFile -Encoding utf8
 
 # Export standardized structured JSON report
-$JsonFile = Join-Path $ReportDirectory "system-report_$Timestamp.json"
 $Warnings = @()
 $Critical = $false
 foreach ($metric in @(@{Name='RAM';Value=$RAMUsedPercent;Warning=$Config.monitoring.ram_warning;Critical=$Config.monitoring.ram_critical}, @{Name='CPU';Value=$CPUUsage;Warning=$Config.monitoring.cpu_warning;Critical=$Config.monitoring.cpu_critical})) {
