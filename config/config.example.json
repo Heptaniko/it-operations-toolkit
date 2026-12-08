@@ -1,0 +1,21 @@
+{
+  "toolkit": { "name": "IT Operations Toolkit", "version": "2.0.0" },
+  "monitoring": {
+    "cpu_warning": 80,
+    "cpu_critical": 95,
+    "ram_warning": 80,
+    "ram_critical": 90,
+    "disk_warning": 80,
+    "disk_critical": 90
+  },
+  "network": {
+    "targets": ["1.1.1.1", "8.8.8.8"],
+    "dns_test": "example.com",
+    "timeout_ms": 3000
+  },
+  "services": {
+    "windows": ["wuauserv", "WinDefend", "Dhcp", "Dnscache", "EventLog"],
+    "linux": ["ssh", "cron", "systemd-resolved"]
+  },
+  "reports": { "formats": ["json", "txt"], "output_directory": "reports" }
+}

@@ -1,154 +1,143 @@
-
 #!/usr/bin/env python3
-
-"""
-IT Operations Toolkit
-Shared JSON report generator for Linux diagnostic scripts.
-"""
+"""Shared, versioned JSON report writer for the Linux collectors."""
 
 import json
+import os
+import socket
 import subprocess
 import sys
-from datetime import datetime
+import time
+from datetime import datetime, timezone
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from config.settings import load_config, threshold_status
 
 
-def get_timestamp():
-    return datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+def make_report(module, status, results, warnings=None, errors=None):
+    return {
+        "toolkit": "IT Operations Toolkit",
+        "version": "2.0.0",
+        "hostname": socket.gethostname(),
+        "platform": "Linux",
+        "timestamp": datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z"),
+        "module": module,
+        "status": status,
+        "results": results,
+        "warnings": warnings or [],
+        "errors": errors or [],
+    }
 
 
-def write_json(output_file, data):
-    with open(output_file, "w", encoding="utf-8") as file:
-        json.dump(data, file, indent=4, ensure_ascii=False)
+def write(path, module, status, results, warnings=None, errors=None):
+    target = Path(path)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(json.dumps(make_report(module, status, results, warnings, errors), indent=2), encoding="utf-8")
 
 
-
-def generate_system_report(args):
-    output_file = args[0]
-
-    disks_output = subprocess.check_output(
-        [
-            "df", "-h",
-            "--output=source,size,used,avail,pcent",
-            "-x", "tmpfs",
-            "-x", "devtmpfs"
-        ],
-        text=True
-    )
-
+def system(args):
+    output, hostname, os_name, kernel, cpu, cores, total_ram, uptime = args
     disks = []
+    try:
+        raw = subprocess.check_output(["df", "-B1", "--output=source,size,used,avail,pcent", "-x", "tmpfs", "-x", "devtmpfs"], text=True)
+        for line in raw.splitlines()[1:]:
+            row = line.split()
+            if len(row) >= 5 and row[0].startswith("/dev/"):
+                disks.append({"filesystem": row[0], "total_bytes": int(row[1]), "used_bytes": int(row[2]), "available_bytes": int(row[3]), "used_percent": int(row[4].rstrip("%"))})
+    except (OSError, subprocess.SubprocessError, ValueError):
+        pass
+    config = load_config().get("monitoring", {})
+    def cpu_sample():
+        values = list(map(int, Path("/proc/stat").read_text().splitlines()[0].split()[1:]))
+        return sum(values), values[3] + (values[4] if len(values) > 4 else 0)
+    try:
+        total_a, idle_a = cpu_sample()
+        time.sleep(0.15)
+        total_b, idle_b = cpu_sample()
+        cpu_percent = round(100 * (1 - (idle_b - idle_a) / max(1, total_b - total_a)), 1)
+    except (OSError, ValueError, IndexError):
+        cpu_percent = None
+    ram_total = None
+    try:
+        for line in Path("/proc/meminfo").read_text().splitlines():
+            if line.startswith("MemTotal:"):
+                ram_total = int(line.split()[1]) * 1024
+            elif line.startswith("MemAvailable:"):
+                ram_available = int(line.split()[1]) * 1024
+        ram_percent = round((ram_total - ram_available) * 100 / ram_total, 1) if ram_total else None
+    except (OSError, UnboundLocalError):
+        ram_percent = None
+    thresholds = (("cpu", cpu_percent), ("ram", ram_percent), ("disk", max((d["used_percent"] for d in disks), default=None)))
+    warnings = []
+    critical = False
+    for metric, value in thresholds:
+        if value is None:
+            continue
+        warning = config.get(f"{metric}_warning", 80)
+        limit = config.get(f"{metric}_critical", 90)
+        level = threshold_status(value, warning, limit)
+        if level == "CRITICAL":
+            warnings.append(f"{metric.upper()} usage is {value}% (critical threshold {limit}%).")
+            critical = True
+        elif level == "WARNING":
+            warnings.append(f"{metric.upper()} usage is {value}% (warning threshold {warning}%).")
+    try:
+        network = subprocess.check_output(["ip", "-brief", "address"], text=True).splitlines()
+    except (OSError, subprocess.SubprocessError):
+        network = []
+    try:
+        manufacturer = Path("/sys/devices/virtual/dmi/id/sys_vendor").read_text().strip()
+        model = Path("/sys/devices/virtual/dmi/id/product_name").read_text().strip()
+    except OSError:
+        manufacturer, model = None, None
+    write(output, "system_info", "CRITICAL" if critical else ("WARNING" if warnings else "OK"), {
+        "operating_system": os_name, "kernel": kernel, "manufacturer": manufacturer, "model": model,
+        "cpu_model": cpu, "cpu_usage_percent": cpu_percent, "logical_processors": int(cores), "current_user": os.environ.get("USER"),
+        "ram_total_bytes": ram_total, "ram_used_percent": ram_percent, "ram_display": total_ram, "uptime": uptime,
+        "disks": disks, "network_interfaces": network,
+    }, warnings)
 
-    for line in disks_output.strip().splitlines()[1:]:
-        row = line.split()
 
-        if len(row) >= 5 and row[0].startswith("/dev/"):
-            disks.append({
-                "Filesystem": row[0],
-                "Size": row[1],
-                "Used": row[2],
-                "Available": row[3],
-                "UsePercent": row[4]
-            })
-
-    data = {
-        "Timestamp": get_timestamp(),
-        "Hostname": args[1],
-        "OperatingSystem": args[2],
-        "Kernel": args[3],
-        "Processor": args[4],
-        "LogicalProcessors": int(args[5]),
-        "RAM": args[6],
-        "Uptime": args[7],
-        "Disks": disks
-    }
-
-    write_json(output_file, data)
+def services(args):
+    output, *items = args
+    rows = []
+    for item in items:
+        name, state, start_mode, result = item.split("|", 3)
+        rows.append({"name": name, "state": state, "start_mode": start_mode, "result": result})
+    status = "ERROR" if any(x["result"] == "ERROR" for x in rows) else "CRITICAL" if any(x["result"] == "CRITICAL" for x in rows) else "WARNING" if any(x["result"] in ("WARNING", "UNKNOWN") for x in rows) else "OK"
+    warnings = [f"Service {row['name']} result: {row['result']}" for row in rows if row["result"] in ("WARNING", "UNKNOWN")]
+    errors = [f"Service {row['name']} could not be queried" for row in rows if row["result"] == "ERROR"]
+    write(output, "service_check", status, {"services": rows}, warnings, errors)
 
 
-
-def generate_service_report(args):
-    output_file = args[0]
-    services = []
-
-    for item in args[1:]:
-        name, status, start_mode, result = item.split("|", 3)
-
-        services.append({
-            "Name": name,
-            "Status": status,
-            "StartMode": start_mode,
-            "Result": result
-        })
-
-    data = {
-        "Timestamp": get_timestamp(),
-        "Services": services
-    }
-
-    write_json(output_file, data)
-
-
-def generate_network_report(args):
-    output_file = args[0]
-    gateway = args[1]
-    gateway_test = args[2] == "true"
-    internet_test = args[3] == "true"
-    dns_test = args[4] == "true"
-
-    interfaces_output = subprocess.check_output(
-        ["ip", "-brief", "address"],
-        text=True
-    )
-
-    interfaces = []
-
-    for line in interfaces_output.strip().splitlines():
-        parts = line.split()
-
-        if len(parts) >= 2:
-            interfaces.append({
-                "Name": parts[0],
-                "State": parts[1],
-                "Addresses": parts[2:]
-            })
-
-    with open("/etc/resolv.conf", encoding="utf-8") as file:
-        dns_servers = [
-            line.split()[1]
-            for line in file
-            if line.startswith("nameserver") and len(line.split()) >= 2
-        ]
-
-    data = {
-        "Timestamp": get_timestamp(),
-        "DefaultGateway": gateway or None,
-        "DNSServers": dns_servers,
-        "Interfaces": interfaces,
-        "ConnectivityTests": {
-            "GatewayReachable": gateway_test,
-            "InternetIPReachable": internet_test,
-            "DNSResolution": dns_test
-        }
-    }
-
-    write_json(output_file, data)
+def network(args):
+    output, gateway, gateway_test, internet_test, dns_test = args
+    try:
+        interfaces = [line.split() for line in subprocess.check_output(["ip", "-brief", "address"], text=True).splitlines()]
+    except (OSError, subprocess.SubprocessError):
+        interfaces = []
+    try:
+        dns_servers = [line.split()[1] for line in Path("/etc/resolv.conf").read_text().splitlines() if line.startswith("nameserver ")]
+    except OSError:
+        dns_servers = []
+    checks = {"gateway_reachable": gateway_test == "true", "internet_ip_reachable": internet_test == "true", "dns_resolution": dns_test == "true"}
+    failed = [name for name, passed in checks.items() if not passed]
+    write(output, "network_diagnostic", "WARNING" if failed else "OK", {"default_gateway": gateway or None, "dns_servers": dns_servers, "interfaces": interfaces, "connectivity_tests": checks}, [f"Check failed: {name}" for name in failed])
 
 
 def main():
-    if len(sys.argv) < 3:
-        sys.exit("Usage: generate-json.py <system|services|network> <arguments>")
-
-    mode = sys.argv[1]
-    args = sys.argv[2:]
-
-    if mode == "system":
-        generate_system_report(args)
-    elif mode == "services":
-        generate_service_report(args)
-    elif mode == "network":
-        generate_network_report(args)
-    else:
-        sys.exit(f"Unknown report type: {mode}")
+    if len(sys.argv) < 3 or sys.argv[1] not in {"system", "services", "network"}:
+        raise SystemExit("Usage: generate-json.py <system|services|network> <arguments>")
+    {"system": system, "services": services, "network": network}[sys.argv[1]](sys.argv[2:])
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ValueError as exc:
+        print(f"Invalid configuration: {exc}", file=sys.stderr)
+        raise SystemExit(3)
+    except (OSError, IndexError) as exc:
+        print(f"Report generation failed: {exc}", file=sys.stderr)
+        raise SystemExit(2)

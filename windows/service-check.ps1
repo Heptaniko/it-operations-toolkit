@@ -1,11 +1,13 @@
 
 # ============================================
+. "$PSScriptRoot\report-utils.ps1"
+try { $Config = Get-ToolkitConfig } catch { Write-Error $_; exit 3 }
 # IT OPERATIONS TOOLKIT
 # Module: Windows Service Checker
 # Description: Checks the status of Windows services
 # ============================================
 
-$ReportDirectory = Join-Path $PSScriptRoot "..\reports"
+$ReportDirectory = Join-Path $PSScriptRoot ("..\" + [string]$Config.reports.output_directory)
 
 if (!(Test-Path $ReportDirectory)) {
     New-Item -ItemType Directory -Path $ReportDirectory -Force | Out-Null
@@ -15,13 +17,7 @@ $Timestamp = Get-Date -Format "yyyy-MM-dd_HH-mm-ss"
 $ReportFile = Join-Path $ReportDirectory "service-report_$Timestamp.txt"
 
 # Services to monitor
-$Services = @(
-    "wuauserv",
-    "WinDefend",
-    "Dhcp",
-    "Dnscache",
-    "EventLog"
-)
+$Services = @($Config.services.windows)
 
 
 $Results = foreach ($ServiceName in $Services) {
@@ -100,14 +96,12 @@ $Report | Out-File -FilePath $ReportFile -Encoding utf8
 # Generate JSON report
 $JsonFile = Join-Path $ReportDirectory "service-report_$Timestamp.json"
 
-$ServiceData = [PSCustomObject]@{
-    Timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
-    Services = @($Results)
-}
-
-$ServiceData | ConvertTo-Json -Depth 4 |
-    Out-File -FilePath $JsonFile -Encoding utf8
+$Warnings = @($Results | Where-Object { $_.Result -in @('WARNING','UNKNOWN','ERROR') } | ForEach-Object { "Service '$($_.Name)' status: $($_.Status); result: $($_.Result)." })
+$Status = if (@($Results | Where-Object Result -eq 'ERROR').Count) { 'ERROR' } elseif (@($Results | Where-Object Result -eq 'WARNING').Count) { 'WARNING' } elseif (@($Results | Where-Object Result -eq 'UNKNOWN').Count) { 'WARNING' } else { 'OK' }
+Write-ToolkitReport -Path $JsonFile -Module 'service_check' -Status $Status -Results @{ services=@($Results | ForEach-Object { [PSCustomObject]@{ name=$_.Name; state=$_.Status; start_mode=$_.StartMode; result=$_.Result } }) } -Warnings $Warnings
 
 Write-Host ""
 Write-Host "TXT report saved: $ReportFile" -ForegroundColor Green
 Write-Host "JSON report saved: $JsonFile" -ForegroundColor Green
+if ($Status -eq 'ERROR') { exit 2 }
+if ($Status -ne 'OK') { exit 1 }

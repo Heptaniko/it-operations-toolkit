@@ -1,12 +1,14 @@
 
 # ============================================
+. "$PSScriptRoot\report-utils.ps1"
+try { $Config = Get-ToolkitConfig } catch { Write-Error $_; exit 3 }
 # IT OPERATIONS TOOLKIT
 # Module: Windows Network Diagnostics
 # Description: Checks network connectivity and configuration
 # ============================================
 
 # Report configuration
-$ReportDirectory = Join-Path $PSScriptRoot "..\reports"
+$ReportDirectory = Join-Path $PSScriptRoot ("..\" + [string]$Config.reports.output_directory)
 
 if (!(Test-Path $ReportDirectory)) {
     New-Item -ItemType Directory -Path $ReportDirectory -Force | Out-Null
@@ -38,12 +40,13 @@ if ($Gateway) {
     $GatewayTest = [bool](Test-Connection -ComputerName $Gateway -Count 2 -Quiet -ErrorAction SilentlyContinue)
 }
 
-$InternetTest = [bool](Test-Connection -ComputerName "1.1.1.1" -Count 2 -Quiet -ErrorAction SilentlyContinue)
+$InternetTarget = [string]$Config.network.targets[0]
+$InternetTest = [bool](Test-Connection -ComputerName $InternetTarget -Count 2 -Quiet -ErrorAction SilentlyContinue)
 
 $DNSTest = $false
 
 try {
-    Resolve-DnsName "google.com" -ErrorAction Stop | Out-Null
+    Resolve-DnsName ([string]$Config.network.dns_test) -ErrorAction Stop | Out-Null
     $DNSTest = $true
 }
 catch {
@@ -106,10 +109,8 @@ $Report | Out-File -FilePath $ReportFile -Encoding utf8
 # Generate structured JSON report
 $JsonFile = Join-Path $ReportDirectory "network-report_$Timestamp.json"
 
-$NetworkData = [PSCustomObject]@{
-    Timestamp = Get-Date -Format "yyyy-MM-dd HH:mm:ss"
-
-    Adapters = @(
+$NetworkResults = [ordered]@{
+    adapters = @(
         foreach ($Adapter in $NetworkAdapters) {
             [PSCustomObject]@{
                 Name = $Adapter.Name
@@ -119,7 +120,7 @@ $NetworkData = [PSCustomObject]@{
         }
     )
 
-    IPConfiguration = @(
+    ip_configuration = @(
         foreach ($Configuration in $IPConfiguration) {
             [PSCustomObject]@{
                 Interface = $Configuration.InterfaceAlias
@@ -130,16 +131,20 @@ $NetworkData = [PSCustomObject]@{
         }
     )
 
-    ConnectivityTests = [PSCustomObject]@{
-        GatewayReachable = [bool]$GatewayTest
-        InternetIPReachable = [bool]$InternetTest
-        DNSResolution = [bool]$DNSTest
+    connectivity_tests = [PSCustomObject]@{
+        gateway_reachable = [bool]$GatewayTest
+        internet_ip_reachable = [bool]$InternetTest
+        dns_resolution = [bool]$DNSTest
     }
 }
-
-$NetworkData | ConvertTo-Json -Depth 5 |
-    Out-File -FilePath $JsonFile -Encoding utf8
+$Warnings = @()
+if (-not $GatewayTest) { $Warnings += 'Default gateway did not respond to ICMP.' }
+if (-not $InternetTest) { $Warnings += "Internet target $InternetTarget did not respond to ICMP." }
+if (-not $DNSTest) { $Warnings += "DNS lookup failed for $($Config.network.dns_test)." }
+$Status = if ($Warnings.Count) { 'WARNING' } else { 'OK' }
+Write-ToolkitReport -Path $JsonFile -Module 'network_diagnostic' -Status $Status -Results $NetworkResults -Warnings $Warnings
 
 Write-Host ""
 Write-Host "TXT report saved: $ReportFile" -ForegroundColor Green
 Write-Host "JSON report saved: $JsonFile" -ForegroundColor Green
+if ($Status -ne 'OK') { exit 1 }

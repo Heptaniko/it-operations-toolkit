@@ -1,7 +1,18 @@
 import json
+import importlib.util
 import unittest
+from pathlib import Path
+import sys
 
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from config.settings import load_config, threshold_status, validate_config
 from dashboard.data import latest_by_module, load_reports, overview_metrics, validate_report
+
+
+_GENERATOR_SPEC = importlib.util.spec_from_file_location("linux_generate_json", ROOT / "linux" / "generate-json.py")
+GENERATOR = importlib.util.module_from_spec(_GENERATOR_SPEC)
+_GENERATOR_SPEC.loader.exec_module(GENERATOR)
 
 
 def report(timestamp="2026-12-08T20:00:00Z", module="system_info"):
@@ -39,6 +50,44 @@ class DashboardDataTests(unittest.TestCase):
         self.assertTrue(all(len(card) == 3 for card in cards))
         self.assertEqual(cards[0], ("CPU", 12, "%"))
         self.assertEqual(cards[-1], ("Modules", "1/3", ""))
+
+    def test_example_config_satisfies_shared_contract(self):
+        self.assertEqual(load_config(), validate_config(load_config()))
+
+    def test_invalid_threshold_order_is_rejected(self):
+        config = load_config()
+        config["monitoring"]["ram_warning"] = config["monitoring"]["ram_critical"]
+        with self.assertRaisesRegex(ValueError, "thresholds"):
+            validate_config(config)
+
+    def test_invalid_config_file_is_rejected(self):
+        import os
+        import tempfile
+        from unittest.mock import patch
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "invalid.json"
+            config = load_config()
+            config["network"]["timeout_ms"] = 0
+            path.write_text(json.dumps(config), encoding="utf-8")
+            with patch.dict(os.environ, {"ITOT_CONFIG": str(path)}):
+                with self.assertRaisesRegex(ValueError, "timeout_ms"):
+                    load_config()
+
+    def test_threshold_boundaries_are_inclusive(self):
+        self.assertEqual(threshold_status(79.9, 80, 90), "OK")
+        self.assertEqual(threshold_status(80, 80, 90), "WARNING")
+        self.assertEqual(threshold_status(90, 80, 90), "CRITICAL")
+
+    def test_linux_service_report_uses_shared_json_contract(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "service.json"
+            GENERATOR.services([str(path), "backup|inactive|enabled|WARNING"])
+            generated = json.loads(path.read_text(encoding="utf-8"))
+        self.assertTrue(validate_report(generated)[0])
+        self.assertEqual(generated["platform"], "Linux")
+        self.assertEqual(generated["status"], "WARNING")
+        self.assertTrue(generated["warnings"])
 
 
 if __name__ == "__main__":

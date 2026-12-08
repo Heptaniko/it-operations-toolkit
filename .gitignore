@@ -1,7 +1,10 @@
 # Generated diagnostic reports
 reports/*.txt
 reports/*.json
+config/config.json
+logs/
 
 # Python cache files
 __pycache__/
 *.py[cod]
+.venv/
