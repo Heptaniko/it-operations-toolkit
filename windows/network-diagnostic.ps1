@@ -20,11 +20,16 @@ $JsonFile = Join-Path $ReportDirectory "network-report_$Timestamp.json"
 
 # Collect network configuration
 try {
-    $IPConfiguration = Get-NetIPConfiguration -ErrorAction Stop |
-        Where-Object { $_.NetAdapter -ne $null }
-
-    $NetworkAdapters = Get-NetAdapter -ErrorAction Stop |
-        Where-Object { $_.Status -eq "Up" }
+    # Query the network tables separately. Get-NetIPConfiguration can fail on
+    # Windows Server when it tries to assign multiple NetAdapter CIM instances
+    # to its singular NetAdapter property.
+    $NetworkAdapters = @(Get-NetAdapter -ErrorAction Stop |
+        Where-Object { $_.Status -eq "Up" })
+    $IPAddresses = @(Get-NetIPAddress -ErrorAction Stop |
+        Where-Object { $_.AddressState -ne "Duplicate" })
+    $DefaultRoutes = @(Get-NetRoute -DestinationPrefix "0.0.0.0/0" -ErrorAction Stop |
+        Sort-Object RouteMetric)
+    $DnsConfigurations = @(Get-DnsClientServerAddress -ErrorAction Stop)
 }
 catch {
     $message = "Failed to collect network configuration: $($_.Exception.Message)"
@@ -34,8 +39,7 @@ catch {
 }
 
 # Connectivity tests
-$Gateway = $IPConfiguration.IPv4DefaultGateway.NextHop |
-    Select-Object -First 1
+$Gateway = $DefaultRoutes | Select-Object -First 1 -ExpandProperty NextHop
 
 function Test-ToolkitPing {
     param([Parameter(Mandatory)][string]$Target, [Parameter(Mandatory)][int]$TimeoutMilliseconds)
@@ -93,7 +97,21 @@ $Report += @"
 [IP CONFIGURATION]
 "@
 
-foreach ($Configuration in $IPConfiguration) {
+$ActiveIPConfigurations = foreach ($Adapter in $NetworkAdapters) {
+    $AdapterAddresses = @($IPAddresses | Where-Object InterfaceIndex -eq $Adapter.InterfaceIndex)
+    $AdapterDns = @($DnsConfigurations |
+        Where-Object InterfaceIndex -eq $Adapter.InterfaceIndex |
+        ForEach-Object { $_.ServerAddresses } | Sort-Object -Unique)
+    [PSCustomObject]@{
+        InterfaceAlias = $Adapter.Name
+        IPv4Address = @($AdapterAddresses | Where-Object AddressFamily -eq "IPv4")
+        IPv6Address = @($AdapterAddresses | Where-Object AddressFamily -eq "IPv6")
+        IPv4DefaultGateway = @($DefaultRoutes | Where-Object InterfaceIndex -eq $Adapter.InterfaceIndex)
+        DNSServer = [PSCustomObject]@{ ServerAddresses = $AdapterDns }
+    }
+}
+
+foreach ($Configuration in $ActiveIPConfigurations) {
     $Report += @"
 
 Interface: $($Configuration.InterfaceAlias)
@@ -124,13 +142,13 @@ $Report | Out-File -FilePath $ReportFile -Encoding utf8
 $NetworkResults = [ordered]@{
     interfaces = @(
         foreach ($Adapter in $NetworkAdapters) {
-            $Configuration = $IPConfiguration | Where-Object InterfaceAlias -eq $Adapter.Name | Select-Object -First 1
+            $Configuration = $ActiveIPConfigurations | Where-Object InterfaceAlias -eq $Adapter.Name | Select-Object -First 1
             $Addresses = @($Configuration.IPv4Address.IPAddress) + @($Configuration.IPv6Address.IPAddress) | Where-Object { $_ }
             [PSCustomObject]@{ name=$Adapter.Name; status=[string]$Adapter.Status; addresses=@($Addresses) }
         }
     )
     default_gateway = $Gateway
-    dns_servers = @($IPConfiguration | ForEach-Object { $_.DNSServer.ServerAddresses } | Sort-Object -Unique)
+    dns_servers = @($ActiveIPConfigurations | ForEach-Object { $_.DNSServer.ServerAddresses } | Sort-Object -Unique)
     internet_targets = $InternetResults
     connectivity_tests = [PSCustomObject]@{
         gateway_reachable = [bool]$GatewayTest
