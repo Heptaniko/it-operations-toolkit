@@ -6,8 +6,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from config.settings import load_config, threshold_status, validate_config
-from dashboard.data import latest_by_module, load_reports, overview_metrics, validate_report
+from config.settings import load_config, threshold_status, validate_config  # noqa: E402
+from dashboard.data import latest_by_module, load_reports, overview_metrics, validate_report  # noqa: E402
 
 
 _GENERATOR_SPEC = importlib.util.spec_from_file_location("linux_generate_json", ROOT / "linux" / "generate-json.py")

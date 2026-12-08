@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from dashboard.data import load_reports
+from dashboard.data import load_reports  # noqa: E402
 
 EXPECTED_MODULES = {"system_info", "service_check", "network_diagnostic"}
 
