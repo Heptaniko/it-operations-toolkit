@@ -8,6 +8,8 @@
 
 # Report configuration
 SCRIPT_DIRECTORY="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+. "$SCRIPT_DIRECTORY/common.sh"
+itot_require_commands python3 date mkdir hostname grep cut uname lscpu nproc free uptime df awk || exit $?
 CONFIG_FILE="${ITOT_CONFIG:-$SCRIPT_DIRECTORY/../config/config.json}"
 [[ -f "$CONFIG_FILE" ]] || CONFIG_FILE="$SCRIPT_DIRECTORY/../config/config.example.json"
 REPORT_RELATIVE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["reports"]["output_directory"])' "$CONFIG_FILE") || exit 3

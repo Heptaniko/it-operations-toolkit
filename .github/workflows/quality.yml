@@ -34,7 +34,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install --yes shellcheck
-          shellcheck --severity=error linux/*.sh
+          shellcheck --severity=error linux/*.sh tests/test_linux_common.sh
+          bash tests/test_linux_common.sh
       - name: Run Linux collectors and validate report contract
         if: runner.os == 'Linux'
         shell: bash
