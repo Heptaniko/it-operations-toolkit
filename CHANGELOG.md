@@ -9,6 +9,9 @@
 - Configurable CPU, memory and disk thresholds, network targets, service lists and report output folder.
 - Structured JSON Lines logging to `logs/toolkit.log` with UTC timestamp, module, severity, message and exception details.
 - Automated Python tests and PowerShell contract checks, plus GitHub Actions jobs that run native collectors on Ubuntu and Windows.
+- Shared required-service policy, consistent Linux dependency checks, and explicit error reporting for failed system metric collection.
+- Cross-platform validation of system and network report shapes, with unit tests for required/optional services and collector failures.
+- Ruff, pytest, ShellCheck and PSScriptAnalyzer checks in the quality workflow.
 - Anonymized preview reports and a real dashboard screenshot.
 
 ### Changed
