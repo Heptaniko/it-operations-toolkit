@@ -2,8 +2,6 @@ name: Publish release
 
 on:
   push:
-    branches:
-      - master
     tags:
       - 'v*'
 
@@ -23,16 +21,20 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="$GITHUB_REF_NAME"
-          if [ "$GITHUB_REF_TYPE" = "branch" ]; then
-            tag="$(git tag --list 'v*' --sort=-version:refname | head -n 1)"
-          fi
-          if [ -z "$tag" ]; then
-            echo "No version tag found; nothing to publish."
-            exit 0
+          version="${tag#v}"
+          notes="$RUNNER_TEMP/release-notes.md"
+          awk -v version="$version" '
+            $0 == "## [" version "]" { capture=1 }
+            /^## \[/ && capture && $0 != "## [" version "]" { exit }
+            capture { print }
+          ' CHANGELOG.md > "$notes"
+          if [ ! -s "$notes" ]; then
+            echo "No changelog section found for $tag."
+            exit 1
           fi
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
-            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file CHANGELOG.md
-            echo "Updated notes for release $tag."
+            gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --notes-file "$notes"
+            echo "Updated release $tag."
           else
-            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --notes-file CHANGELOG.md
+            gh release create "$tag" --repo "$GITHUB_REPOSITORY" --title "$tag" --notes-file "$notes"
           fi
