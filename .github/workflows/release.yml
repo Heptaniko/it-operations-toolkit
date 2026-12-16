@@ -24,8 +24,8 @@ jobs:
           version="${tag#v}"
           notes="$RUNNER_TEMP/release-notes.md"
           awk -v version="$version" '
-            $0 == "## [" version "]" { capture=1 }
-            /^## \[/ && capture && $0 != "## [" version "]" { exit }
+            /^## \[/ && capture { exit }
+            index($0, "## [" version "]") == 1 { capture=1 }
             capture { print }
           ' CHANGELOG.md > "$notes"
           if [ ! -s "$notes" ]; then
