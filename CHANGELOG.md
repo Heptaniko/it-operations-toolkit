@@ -1,5 +1,13 @@
 # Changelog
 
+## [2.0.2] - 2026-12-16
+
+### Fixed
+
+- Fixed Windows network collection on systems with multiple active network adapters.
+- Updated report metadata, example configuration and dashboard preview reports to version 2.0.2.
+- Restricted GitHub release publishing to version tags and scoped release notes to the matching changelog section.
+
 ## [2.0.1] - 2026-12-08
 
 ### Fixed

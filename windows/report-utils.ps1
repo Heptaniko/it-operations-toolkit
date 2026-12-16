@@ -61,7 +61,7 @@ function Write-ToolkitReport {
     )
     $report = [ordered]@{
         toolkit = 'IT Operations Toolkit'
-        version = '2.0.1'
+        version = '2.0.2'
         hostname = [Environment]::MachineName
         platform = 'Windows'
         timestamp = [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ')
